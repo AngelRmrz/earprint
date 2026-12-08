@@ -1,44 +1,76 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens. Tailwind v4 reads them from @theme and generates utilities
- * (e.g. bg-surface, text-fg, text-muted, text-accent, font-sans).
- * Light/dark values are switched through CSS variables below.
- */
+  earprint - Bubblegum cyber (Y2K)
+  Tailwind CSS v4: tokens live in @theme and generate utilities automatically.
+  e.g. --color-bubblegum  ->  bg-bubblegum, text-bubblegum, border-bubblegum, ring-bubblegum
+*/
 @theme {
-  --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, Consolas, monospace;
+	/* Core palette */
+	--color-grape: #1a0b2e;
+	--color-bubblegum: #ff3ea5;
+	--color-cyber: #6ee7ff;
+	--color-lilac: #c8a2ff;
+	--color-milk: #ffffff;
 
-  --color-surface: var(--ep-surface);
-  --color-fg: var(--ep-fg);
-  --color-muted: var(--ep-muted);
-  --color-accent: var(--ep-accent);
+	/* Supporting shades (derived, tweak freely) */
+	--color-grape-raised: #26123f;
+	--color-grape-line: #3a2160;
+	--color-bubblegum-hover: #ff6bbd;
+	--color-cyber-hover: #9af0ff;
+	--color-lilac-muted: #9d86c4;
+
+	/* Shape: very round corners, Y2K style */
+	--radius-chip: 0.75rem;
+	--radius-bubble: 1.75rem;
+
+	/* Glow effects -> shadow-glow-pink, shadow-glow-cyan */
+	--shadow-glow-pink: 0 0 24px rgb(255 62 165 / 0.55);
+	--shadow-glow-cyan: 0 0 24px rgb(110 231 255 / 0.5);
+
+	/* Fonts (add the font files or a Google Fonts link in index.html) */
+	--font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
+	--font-sans: 'Inter', system-ui, sans-serif;
+}
+
+/* Gloss gradients -> bg-bubble, bg-chrome */
+@utility bg-bubble {
+	background-image: linear-gradient(135deg, var(--color-bubblegum), var(--color-lilac));
+}
+
+@utility bg-chrome {
+	background-image: linear-gradient(
+		135deg,
+		var(--color-cyber),
+		var(--color-lilac) 55%,
+		var(--color-bubblegum)
+	);
 }
 
 @layer base {
-  :root {
-    --ep-surface: #ffffff;
-    --ep-fg: #08060d;
-    --ep-muted: #4b4654;
-    --ep-accent: #8b5cf6;
+	:root {
+		color-scheme: dark;
+		font-synthesis: none;
+		text-rendering: optimizeLegibility;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
 
-    color-scheme: light dark;
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
+	body {
+		min-height: 100svh;
+		background-color: var(--color-grape);
+		color: var(--color-milk);
+		font-family: var(--font-sans);
+	}
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --ep-surface: #111116;
-      --ep-fg: #f3f4f6;
-      --ep-muted: #b4b0bd;
-      --ep-accent: #a78bfa;
-    }
-  }
+	/* Visible keyboard focus for every interactive element (cyber: 12.9:1 on grape) */
+	:focus-visible {
+		outline: 2px solid var(--color-cyber);
+		outline-offset: 3px;
+	}
 
-  body {
-    @apply min-h-svh bg-surface font-sans text-muted;
-  }
+	::selection {
+		background-color: var(--color-bubblegum);
+		color: var(--color-grape);
+	}
 }
