@@ -12,7 +12,8 @@
 		"test:watch": "vitest",
 		"typecheck": "tsc -b",
 		"format": "prettier --write .",
-		"format:check": "prettier --check ."
+		"format:check": "prettier --check .",
+		"test:live": "vitest run --config vitest.live.config.ts"
 	},
 	"dependencies": {
 		"@fontsource-variable/fredoka": "^5.3.1",
