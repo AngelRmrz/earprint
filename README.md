@@ -34,6 +34,8 @@ Both levels feature animated 3D scenes and can be exported as an image or video.
 - [Vite](https://vite.dev) + React + TypeScript (SPA)
 - [React Three Fiber](https://r3f.docs.pmnd.rs) + drei + postprocessing for 3D
 - [Framer Motion](https://motion.dev) for UI animation
+- [Tailwind CSS](https://tailwindcss.com) for styling
+- [Radix UI](https://www.radix-ui.com) for accessible UI primitives
 - Vercel serverless functions (`api/`) for a small Last.fm proxy
 - Vitest for the stats engine
 

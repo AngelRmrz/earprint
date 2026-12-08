@@ -18,6 +18,7 @@ Both levels have animated 3D scenes and export to image and video.
 - **No file-import flow** (Spotify extended history, Google Takeout). The owner prefers Last.fm.
 - **Stack:** Vite + React + TypeScript SPA, deployed on Vercel. No Next.js.
 - **3D:** React Three Fiber + drei + postprocessing. **UI animation:** Framer Motion.
+- **Styling and UI primitives:** Tailwind CSS v4 (via `@tailwindcss/vite`, design tokens in `@theme` inside `src/index.css`) + Radix UI (unified `radix-ui` package) for accessible, unstyled primitives (dialogs, selects, tabs, etc.), styled with Tailwind. No other component/CSS libraries.
 - **Server:** only small Vercel serverless functions in `api/` (Last.fm proxy with edge caching; later, Apple Music developer-token signing).
 - **Tests:** Vitest for the stats engine.
 - **Export:** image first, then video (MediaRecorder first, WebCodecs only if MP4 is needed).
