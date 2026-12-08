@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	cacheControlFor,
 	handleLastfmRequest,
@@ -72,22 +72,33 @@ describe('cacheControlFor', () => {
 	});
 });
 
+/** Replaces the global fetch for one test. */
+function stubFetch(fakeFetch: typeof fetch) {
+	const mock = vi.fn<typeof fetch>(fakeFetch);
+	vi.stubGlobal('fetch', mock);
+	return mock;
+}
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
+
 describe('handleLastfmRequest', () => {
 	it('adds the API key, format and User-Agent upstream', async () => {
-		const transport = vi.fn<typeof fetch>(
-			async () =>
+		const fetchMock = stubFetch(() =>
+			Promise.resolve(
 				new Response(JSON.stringify({ topartists: {} }), { status: 200 }),
+			),
 		);
 		const res = await handleLastfmRequest(
 			url('method=user.gettopartists&user=sample_user&period=7day'),
 			env,
-			transport,
 			NOW,
 		);
 
 		expect(res.status).toBe(200);
 		expect(res.headers.get('Cache-Control')).toContain('s-maxage=3600');
-		const [upstream, init] = transport.mock.calls[0] ?? [];
+		const [upstream, init] = fetchMock.mock.calls[0] ?? [];
 		const u = new URL(String(upstream));
 		expect(u.origin + u.pathname).toBe('https://ws.audioscrobbler.com/2.0/');
 		expect(u.searchParams.get('api_key')).toBe('test-key');
@@ -97,13 +108,16 @@ describe('handleLastfmRequest', () => {
 	});
 
 	it('passes Last.fm errors through without caching', async () => {
-		const res = await handleLastfmRequest(
-			url('method=user.getinfo&user=nobody'),
-			env,
-			async () =>
+		stubFetch(() =>
+			Promise.resolve(
 				new Response(JSON.stringify({ error: 6, message: 'User not found' }), {
 					status: 404,
 				}),
+			),
+		);
+		const res = await handleLastfmRequest(
+			url('method=user.getinfo&user=nobody'),
+			env,
 			NOW,
 		);
 		expect(res.status).toBe(404);
@@ -112,36 +126,47 @@ describe('handleLastfmRequest', () => {
 	});
 
 	it('returns 502 when Last.fm is unreachable', async () => {
+		stubFetch(() => Promise.reject(new Error('ECONNRESET')));
 		const res = await handleLastfmRequest(
 			url('method=user.getinfo&user=abc'),
 			env,
-			async () => {
-				throw new Error('ECONNRESET');
-			},
 			NOW,
 		);
 		expect(res.status).toBe(502);
 	});
 
+	it('returns 502 when Last.fm sends something that is not JSON', async () => {
+		stubFetch(() =>
+			Promise.resolve(new Response('<html>oops</html>', { status: 200 })),
+		);
+		const res = await handleLastfmRequest(
+			url('method=user.getinfo&user=abc'),
+			env,
+			NOW,
+		);
+		expect(res.status).toBe(502);
+		expect(res.headers.get('Cache-Control')).toBe('no-store');
+	});
+
 	it('rejects invalid requests before calling Last.fm', async () => {
-		const transport = vi.fn<typeof fetch>();
+		const fetchMock = stubFetch(() => Promise.reject(new Error('unused')));
 		const res = await handleLastfmRequest(
 			url('method=auth.getSession&token=x'),
 			env,
-			transport,
 			NOW,
 		);
 		expect(res.status).toBe(400);
-		expect(transport).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it('fails clearly when the API key is not configured', async () => {
+		const fetchMock = stubFetch(() => Promise.reject(new Error('unused')));
 		const res = await handleLastfmRequest(
 			url('method=user.getinfo&user=abc'),
 			{},
-			vi.fn(),
 			NOW,
 		);
 		expect(res.status).toBe(500);
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });

@@ -20,11 +20,15 @@ function lastfmDevProxy(env: ProxyEnv): Plugin {
 					'http://localhost',
 				);
 				handleLastfmRequest(url, env)
-					.then(async (response) => {
-						res.statusCode = response.status;
-						response.headers.forEach((value, key) => res.setHeader(key, value));
-						res.end(await response.text());
-					})
+					.then((response) =>
+						response.text().then((text) => {
+							res.statusCode = response.status;
+							response.headers.forEach((value, key) =>
+								res.setHeader(key, value),
+							);
+							res.end(text);
+						}),
+					)
 					.catch(next);
 			});
 		},

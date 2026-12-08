@@ -108,57 +108,69 @@ function json(
 	});
 }
 
-export async function handleLastfmRequest(
+export function handleLastfmRequest(
 	url: URL,
 	env: ProxyEnv,
-	transport: typeof fetch = fetch,
 	nowSeconds = Math.floor(Date.now() / 1000),
 ): Promise<Response> {
 	const apiKey = env.LASTFM_API_KEY;
 	if (!apiKey) {
-		return json(500, { error: 0, message: 'Server is missing LASTFM_API_KEY' });
+		return Promise.resolve(
+			json(500, { error: 0, message: 'Server is missing LASTFM_API_KEY' }),
+		);
 	}
 
 	const validated = validateQuery(url.searchParams);
 	if (!validated.ok) {
-		return json(400, { error: 6, message: validated.message });
+		return Promise.resolve(json(400, { error: 6, message: validated.message }));
 	}
 
 	const upstream = new URL(LASTFM_ENDPOINT);
 	upstream.search = validated.params.toString();
 	upstream.searchParams.set('api_key', apiKey);
 	upstream.searchParams.set('format', 'json');
+	const cacheControl = cacheControlFor(
+		validated.method,
+		validated.params,
+		nowSeconds,
+	);
 
-	let response: Response;
-	try {
-		response = await transport(upstream, {
+	return (
+		fetch(upstream, {
 			headers: { 'User-Agent': env.LASTFM_USER_AGENT || DEFAULT_USER_AGENT },
-		});
-	} catch {
-		return json(502, { error: 16, message: 'Last.fm could not be reached' });
-	}
+		})
+			// 1. Read the body as JSON (null if Last.fm sent something else).
+			.then((response) =>
+				response
+					.json()
+					.catch(() => null)
+					.then((body: unknown) => relay(response, body, cacheControl)),
+			)
+			// 2. fetch only rejects when Last.fm could not be reached.
+			.catch(() =>
+				json(502, { error: 16, message: 'Last.fm could not be reached' }),
+			)
+	);
+}
 
-	let body: unknown;
-	try {
-		body = await response.json();
-	} catch {
+/** Builds the response for the browser from Last.fm's response. */
+function relay(
+	response: Response,
+	body: unknown,
+	cacheControl: string,
+): Response {
+	if (body === null) {
 		return json(502, { error: 16, message: 'Invalid response from Last.fm' });
 	}
-
-	const hasError = typeof body === 'object' && body !== null && 'error' in body;
+	const hasError = typeof body === 'object' && 'error' in body;
 	if (!response.ok || hasError) {
 		// Pass Last.fm's error through; never cache failures.
 		return json(response.ok ? 400 : response.status, body);
 	}
-
-	return json(
-		200,
-		body,
-		cacheControlFor(validated.method, validated.params, nowSeconds),
-	);
+	return json(200, body, cacheControl);
 }
 
 /** Vercel entry point (Node.js runtime, Web Request/Response signature). */
-export async function GET(request: Request): Promise<Response> {
+export function GET(request: Request): Promise<Response> {
 	return handleLastfmRequest(new URL(request.url), process.env);
 }

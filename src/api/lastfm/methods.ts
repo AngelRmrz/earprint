@@ -50,64 +50,56 @@ export interface RecentTracksParams {
  */
 export function createLastfmMethods(request: LastfmRequester = requestLastfm) {
 	return {
-		async getUserInfo(
-			user: string,
-			signal?: AbortSignal,
-		): Promise<ListenerProfile> {
-			const raw = await request<RawUserInfoResponse>(
+		getUserInfo(user: string, signal?: AbortSignal): Promise<ListenerProfile> {
+			return request<RawUserInfoResponse>(
 				'user.getInfo',
 				{ user },
 				signal,
-			);
-			return toListenerProfile(raw);
+			).then((raw) => toListenerProfile(raw));
 		},
 
-		async getTopArtists(
+		getTopArtists(
 			{ user, period, limit = 50 }: TopListParams,
 			signal?: AbortSignal,
 		): Promise<TopList<TopArtist>> {
-			const raw = await request<RawTopArtistsResponse>(
+			return request<RawTopArtistsResponse>(
 				'user.getTopArtists',
 				{ user, period, limit },
 				signal,
-			);
-			return toTopArtists(raw);
+			).then((raw) => toTopArtists(raw));
 		},
 
-		async getTopTracks(
+		getTopTracks(
 			{ user, period, limit = 50 }: TopListParams,
 			signal?: AbortSignal,
 		): Promise<TopList<TopTrack>> {
-			const raw = await request<RawTopTracksResponse>(
+			return request<RawTopTracksResponse>(
 				'user.getTopTracks',
 				{ user, period, limit },
 				signal,
-			);
-			return toTopTracks(raw);
+			).then((raw) => toTopTracks(raw));
 		},
 
-		async getTopAlbums(
+		getTopAlbums(
 			{ user, period, limit = 50 }: TopListParams,
 			signal?: AbortSignal,
 		): Promise<TopList<TopAlbum>> {
-			const raw = await request<RawTopAlbumsResponse>(
+			return request<RawTopAlbumsResponse>(
 				'user.getTopAlbums',
 				{ user, period, limit },
 				signal,
-			);
-			return toTopAlbums(raw);
+			).then((raw) => toTopAlbums(raw));
 		},
 
-		async getRecentTracksPage(
+		getRecentTracksPage(
 			{ user, from, to, page }: RecentTracksParams,
 			signal?: AbortSignal,
 		): Promise<PlayPage> {
-			const raw = await request<RawRecentTracksResponse>(
+			return request<RawRecentTracksResponse>(
 				'user.getRecentTracks',
 				{ user, from, to, page, limit: RECENT_TRACKS_PAGE_SIZE },
 				signal,
-			);
-			return toPlayPage(raw);
+			).then((raw) => toPlayPage(raw));
 		},
 	};
 }
