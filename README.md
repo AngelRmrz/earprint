@@ -44,19 +44,3 @@ npm install
 cp .env.example .env.local   # add your Last.fm API key
 npm run dev
 ```
-
-To run the serverless functions locally, use the Vercel CLI (`vercel dev`).
-
-## Roadmap
-
-- [ ] Typed Last.fm client (pagination, throttling, error handling)
-- [ ] Stats engine with tests
-- [ ] Level 1: Top recap with first 3D scene
-- [ ] Level 2: full recap from individual plays
-- [ ] Image export, then video export
-- [ ] Apple Music support (MusicKit)
-- [ ] Qobuz support (pending API access)
-
-## License
-
-To be defined.
