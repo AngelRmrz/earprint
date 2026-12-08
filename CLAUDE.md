@@ -7,6 +7,7 @@ Guidance for Claude Code working in this repository. The owner writes in Spanish
 **earprint** is a web app that creates an animated, shareable recap of a person's listening ("year in music" style), usable at any time (week, month, year so far), not only at year end.
 
 Two levels:
+
 1. **Top (instant):** top artists/tracks/albums by period. Cheap on API calls, works with little history. Instafest-style.
 2. **Full recap:** stats from individual plays (hours, streaks, listening patterns).
 

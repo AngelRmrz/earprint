@@ -35,7 +35,11 @@
 
 /* Gloss gradients -> bg-bubble, bg-chrome */
 @utility bg-bubble {
-	background-image: linear-gradient(135deg, var(--color-bubblegum), var(--color-lilac));
+	background-image: linear-gradient(
+		135deg,
+		var(--color-bubblegum),
+		var(--color-lilac)
+	);
 }
 
 @utility bg-chrome {
