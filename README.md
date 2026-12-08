@@ -1,4 +1,4 @@
-# earprint
+# Earprint
 
 Your listening fingerprint. **earprint** turns your listening history into an animated, shareable recap: top artists, tracks and albums, and (soon) a full recap with listening patterns, exportable as an image or a short video.
 
