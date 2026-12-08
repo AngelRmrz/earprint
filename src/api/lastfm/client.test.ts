@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLastfmRequester } from './client';
 import { LastfmError, errorFromResponse, kindFromCode } from './errors';
 
@@ -9,9 +9,15 @@ function jsonResponse(status: number, body: unknown): Response {
 	});
 }
 
-function requester(transport: typeof fetch) {
-	return createLastfmRequester({ transport, minIntervalMs: 0 });
+/** Replaces the global fetch with `fakeFetch` and returns a requester. */
+function requester(fakeFetch: typeof fetch) {
+	vi.stubGlobal('fetch', fakeFetch);
+	return createLastfmRequester({ minIntervalMs: 0 });
 }
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 
 describe('createLastfmRequester', () => {
 	it('calls the proxy with method and defined params only', async () => {

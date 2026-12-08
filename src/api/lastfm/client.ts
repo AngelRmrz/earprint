@@ -22,8 +22,6 @@ export interface LastfmRequesterOptions {
 	endpoint?: string;
 	/** Minimum spacing between requests, in ms. */
 	minIntervalMs?: number;
-	/** Injected for tests. */
-	transport?: typeof fetch;
 }
 
 export type LastfmRequester = <T>(
@@ -35,52 +33,68 @@ export type LastfmRequester = <T>(
 export function createLastfmRequester({
 	endpoint = '/api/lastfm',
 	minIntervalMs = 250,
-	transport = (...args) => fetch(...args),
 }: LastfmRequesterOptions = {}): LastfmRequester {
 	const throttle = createThrottle(minIntervalMs);
 
-	return async function request<T>(
+	return function request<T>(
 		method: LastfmMethod,
 		params: LastfmParams,
 		signal?: AbortSignal,
 	): Promise<T> {
-		const search = new URLSearchParams({ method });
-		for (const [key, value] of Object.entries(params)) {
-			if (value !== undefined) search.set(key, String(value));
-		}
+		const url = buildUrl(endpoint, method, params);
 
-		await throttle();
-		signal?.throwIfAborted();
-
-		let response: Response;
-		try {
-			response = await transport(`${endpoint}?${search}`, {
-				signal,
-				headers: { Accept: 'application/json' },
-			});
-		} catch (cause) {
-			if (signal?.aborted) throw cause;
-			throw new LastfmError('network', 'Could not reach Last.fm', { cause });
-		}
-
-		let body: unknown = null;
-		try {
-			body = await response.json();
-		} catch {
-			// Non-JSON body (e.g. an HTML error page); handled below.
-		}
-
-		// Last.fm sometimes reports errors with HTTP 200, so check the body too.
-		if (!response.ok || isErrorBody(body)) {
-			throw errorFromResponse(response.status, body);
-		}
-		if (body === null) {
-			throw new LastfmError('unavailable', 'Empty or invalid response', {
-				status: response.status,
-			});
-		}
-		return body as T;
+		return (
+			throttle()
+				// 1. Wait for our turn, then call the proxy.
+				.then(() => {
+					signal?.throwIfAborted();
+					return fetch(url, {
+						signal,
+						headers: { Accept: 'application/json' },
+					});
+				})
+				// 2. fetch only rejects when there is no response at all.
+				.catch((cause: unknown) => {
+					if (signal?.aborted) throw cause;
+					throw new LastfmError('network', 'Could not reach Last.fm', {
+						cause,
+					});
+				})
+				// 3. Read the body as JSON (null if it is not JSON, e.g. an HTML page).
+				.then((response) =>
+					response
+						.json()
+						.catch(() => null)
+						.then((body: unknown) => checkResponse<T>(response, body)),
+				)
+		);
 	};
+}
+
+function buildUrl(
+	endpoint: string,
+	method: LastfmMethod,
+	params: LastfmParams,
+): string {
+	const search = new URLSearchParams({ method });
+	for (const [key, value] of Object.entries(params)) {
+		if (value !== undefined) search.set(key, String(value));
+	}
+	return `${endpoint}?${search}`;
+}
+
+/** Returns the body, or throws a typed LastfmError. */
+function checkResponse<T>(response: Response, body: unknown): T {
+	// Last.fm sometimes reports errors with HTTP 200, so check the body too.
+	if (!response.ok || isErrorBody(body)) {
+		throw errorFromResponse(response.status, body);
+	}
+	if (body === null) {
+		throw new LastfmError('unavailable', 'Empty or invalid response', {
+			status: response.status,
+		});
+	}
+	return body as T;
 }
 
 /** Shared instance: one throttle for the whole app. */
