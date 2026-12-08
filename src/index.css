@@ -28,9 +28,9 @@
 	--shadow-glow-pink: 0 0 24px rgb(255 62 165 / 0.55);
 	--shadow-glow-cyan: 0 0 24px rgb(110 231 255 / 0.5);
 
-	/* Fonts (add the font files or a Google Fonts link in index.html) */
-	--font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
-	--font-sans: 'Inter', system-ui, sans-serif;
+	/* Fonts: self-hosted via @fontsource-variable (imported in main.tsx) */
+	--font-display: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
+	--font-sans: 'Inter Variable', system-ui, sans-serif;
 }
 
 /* Gloss gradients -> bg-bubble, bg-chrome */
