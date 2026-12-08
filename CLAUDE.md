@@ -21,6 +21,7 @@ Both levels have animated 3D scenes and export to image and video.
 - **3D:** React Three Fiber + drei + postprocessing. **UI animation:** Framer Motion.
 - **Styling and UI primitives:** Tailwind CSS v4 (via `@tailwindcss/vite`, design tokens in `@theme` inside `src/index.css`) + Radix UI (unified `radix-ui` package) for accessible, unstyled primitives (dialogs, selects, tabs, etc.), styled with Tailwind. Fonts (Fredoka, Inter) self-hosted via `@fontsource-variable/*`; never load fonts or assets from third-party CDNs. No other component/CSS libraries.
 - **Server:** only small Vercel serverless functions in `api/` (Last.fm proxy with edge caching; later, Apple Music developer-token signing).
+- **Data fetching:** TanStack Query. Components never call `fetch`; they use the hooks in `src/api/` (e.g. `useTopArtists`, `useRecentPlays`). The only HTTP call lives in `src/api/lastfm/client.ts`, which talks to our proxy (`/api/lastfm`), never to Last.fm directly. Retries/backoff are configured in `src/api/queryClient.ts`.
 - **Tests:** Vitest for the stats engine.
 - **Export:** image first, then video (MediaRecorder first, WebCodecs only if MP4 is needed).
 
@@ -46,12 +47,13 @@ Both levels have animated 3D scenes and export to image and video.
 
 ```
 src/
+  api/            # client-side data layer: HTTP client, typed methods, TanStack Query hooks
   sources/        # adapters -> common event model (lastfm first)
   stats/          # pure stats engine + tests
   scenes/         # R3F scenes driven by time t
   ui/             # screens, onboarding, components
   export/         # image and video export
-api/              # Vercel serverless functions (Last.fm proxy)
+api/              # Vercel serverless functions (Last.fm proxy; also mounted by the Vite dev server)
 ```
 
 ## Roadmap (in order)
@@ -68,7 +70,7 @@ api/              # Vercel serverless functions (Last.fm proxy)
 
 - Behavior of Last.fm when a user's listening history is private (error shape, how to message it).
 - Cover art: Last.fm images can be missing or low quality. Consider Cover Art Archive or iTunes Search; **check CORS**, because images without CORS taint the canvas and break video/image export.
-- `vite dev` does not run `api/` functions: use `vercel dev` or call Last.fm directly in development. Confirm current behavior.
+- Resolved: `vite dev` does not run `api/` functions by itself, so `vite.config.ts` mounts `api/lastfm.ts` as dev middleware; `npm run dev` works without the Vercel CLI.
 - Spotify Web API is heavily restricted in Development Mode (Premium owner, few authorized users), so direct Spotify login is not planned.
 - Whether Qobuz exposes a listening-history endpoint at all.
 
