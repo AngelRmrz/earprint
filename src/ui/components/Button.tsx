@@ -1,7 +1,13 @@
+import { Slot } from 'radix-ui';
 import type { ButtonHTMLAttributes } from 'react';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 	variant?: 'primary' | 'ghost';
+	/**
+	 * Render the child element (e.g. a router <Link>) with the button styles
+	 * instead of a <button>, so navigation stays a real link.
+	 */
+	asChild?: boolean;
 }
 
 const VARIANTS = {
@@ -14,15 +20,12 @@ const VARIANTS = {
 
 export function Button({
 	variant = 'primary',
+	asChild = false,
 	className = '',
 	type = 'button',
 	...props
 }: ButtonProps) {
-	return (
-		<button
-			type={type}
-			className={`rounded-bubble px-5 py-2.5 transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
-			{...props}
-		/>
-	);
+	const classes = `inline-block rounded-bubble px-5 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
+	if (asChild) return <Slot.Root className={classes} {...props} />;
+	return <button type={type} className={classes} {...props} />;
 }

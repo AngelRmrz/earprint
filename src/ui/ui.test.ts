@@ -1,3 +1,4 @@
+import type { LoaderFunctionArgs } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { LastfmError, type LastfmErrorKind } from '../api/lastfm';
 import type { TopAlbum } from '../sources/types';
@@ -6,30 +7,38 @@ import { errorMessage } from './errorMessages';
 import {
 	DEFAULT_PERIOD,
 	isValidUsername,
-	parseRecapParams,
+	parseLegacySearch,
+	periodFromSlug,
 	periodLabel,
-	toSearch,
+	recapPath,
 } from './recapParams';
+import { homeLoader, topLoader, userLoader } from './routeLoaders';
 
-describe('recap params', () => {
-	it('round-trips through the URL', () => {
-		const params = { user: 'addvers1', period: '7day' as const };
-		expect(parseRecapParams(toSearch(params))).toEqual(params);
+describe('recap paths', () => {
+	it('builds readable paths', () => {
+		expect(recapPath({ user: 'addvers1', period: '7day' })).toBe(
+			'/u/addvers1/7-days',
+		);
+		expect(recapPath({ user: 'RJ', period: 'overall' })).toBe('/u/RJ/all-time');
 	});
 
-	it('defaults an invalid or missing period', () => {
-		expect(parseRecapParams('?user=abc&period=forever')).toEqual({
+	it('reads slugs and raw Last.fm periods', () => {
+		expect(periodFromSlug('12-months')).toBe('12month');
+		expect(periodFromSlug('12month')).toBe('12month');
+		expect(periodFromSlug('forever')).toBeNull();
+		expect(periodFromSlug(undefined)).toBeNull();
+	});
+
+	it('parses old ?user= links', () => {
+		expect(parseLegacySearch('?user=abc&period=7day')).toEqual({
 			user: 'abc',
-			period: DEFAULT_PERIOD,
+			period: '7day',
 		});
-		expect(parseRecapParams('?user=abc')?.period).toBe(DEFAULT_PERIOD);
-	});
-
-	it('rejects missing or invalid usernames', () => {
-		expect(parseRecapParams('')).toBeNull();
-		expect(parseRecapParams('?user=')).toBeNull();
-		expect(parseRecapParams('?user=a%20b')).toBeNull();
-		expect(parseRecapParams('?user=%3Cscript%3E')).toBeNull();
+		expect(parseLegacySearch('?user=abc&period=forever')?.period).toBe(
+			DEFAULT_PERIOD,
+		);
+		expect(parseLegacySearch('')).toBeNull();
+		expect(parseLegacySearch('?user=%3Cscript%3E')).toBeNull();
 	});
 
 	it('validates usernames like the proxy', () => {
@@ -37,11 +46,67 @@ describe('recap params', () => {
 		expect(isValidUsername('user_name-01')).toBe(true);
 		expect(isValidUsername('x')).toBe(false);
 		expect(isValidUsername('a'.repeat(33))).toBe(false);
+		expect(isValidUsername(undefined)).toBe(false);
 	});
 
 	it('labels periods', () => {
 		expect(periodLabel('overall')).toBe('All time');
-		expect(toSearch(null)).toBe('');
+	});
+});
+
+describe('route loaders', () => {
+	const args = (url: string, params: Record<string, string> = {}) =>
+		({
+			request: new Request(`http://localhost${url}`),
+			params,
+		}) as unknown as LoaderFunctionArgs;
+
+	/** Runs a loader and returns where it redirects (thrown or returned). */
+	function redirectOf(run: () => unknown): string | null {
+		try {
+			const result = run();
+			return result instanceof Response ? result.headers.get('Location') : null;
+		} catch (thrown) {
+			return thrown instanceof Response ? thrown.headers.get('Location') : null;
+		}
+	}
+
+	it('redirects old home links to the new path', () => {
+		expect(redirectOf(() => homeLoader(args('/?user=abc&period=7day')))).toBe(
+			'/u/abc/7-days',
+		);
+		expect(homeLoader(args('/'))).toBeNull();
+	});
+
+	it('sends /u/:user to the default period', () => {
+		expect(redirectOf(() => userLoader(args('/u/abc', { user: 'abc' })))).toBe(
+			'/u/abc/1-month',
+		);
+	});
+
+	it('returns params for a valid recap path', () => {
+		expect(
+			topLoader(args('/u/abc/7-days', { user: 'abc', period: '7-days' })),
+		).toEqual({ user: 'abc', period: '7day' });
+	});
+
+	it('canonicalizes raw periods and fixes unknown ones', () => {
+		const top = (period: string) =>
+			redirectOf(() =>
+				topLoader(args(`/u/abc/${period}`, { user: 'abc', period })),
+			);
+		expect(top('7day')).toBe('/u/abc/7-days');
+		expect(top('forever')).toBe('/u/abc/1-month');
+	});
+
+	it('404s on invalid usernames', () => {
+		let thrown: unknown;
+		try {
+			topLoader(args('/u/%3Cx%3E/7-days', { user: '<x>', period: '7-days' }));
+		} catch (error) {
+			thrown = error;
+		}
+		expect(thrown).toMatchObject({ init: { status: 404 } });
 	});
 });
 

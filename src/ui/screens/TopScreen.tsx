@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import {
 	useListenerProfile,
 	useTopAlbums,
@@ -19,7 +20,6 @@ interface TopScreenProps {
 	user: string;
 	period: TopPeriod;
 	onPeriodChange: (period: TopPeriod) => void;
-	onBack: () => void;
 }
 
 const LIMIT = 10;
@@ -28,12 +28,7 @@ const percent = new Intl.NumberFormat('en', {
 	maximumFractionDigits: 0,
 });
 
-export function TopScreen({
-	user,
-	period,
-	onPeriodChange,
-	onBack,
-}: TopScreenProps) {
+export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 	const params = { user, period, limit: LIMIT };
 	const profile = useListenerProfile(user);
 	const artists = useTopArtists(params);
@@ -42,8 +37,8 @@ export function TopScreen({
 	const queries = [profile, artists, tracks, albums];
 
 	const backButton = (
-		<Button variant="ghost" onClick={onBack}>
-			Try another username
+		<Button variant="ghost" asChild>
+			<Link to="/">Try another username</Link>
 		</Button>
 	);
 
