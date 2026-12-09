@@ -1,13 +1,25 @@
+import { Footer } from './ui/components/Footer';
+import { HomeScreen } from './ui/screens/HomeScreen';
+import { TopScreen } from './ui/screens/TopScreen';
+import { useRecapParams } from './ui/useRecapParams';
+
 function App() {
+	const [params, navigate] = useRecapParams();
+
 	return (
-		<main className="grid min-h-svh place-content-center p-8 text-center">
-			<h1 className="bg-chrome bg-clip-text font-display text-6xl font-semibold tracking-tight text-transparent">
-				earprint
-			</h1>
-			<p className="mt-3 text-lg text-lilac-muted">
-				Your listening <span className="text-bubblegum">fingerprint</span>.
-			</p>
-		</main>
+		<>
+			{params ? (
+				<TopScreen
+					user={params.user}
+					period={params.period}
+					onPeriodChange={(period) => navigate({ ...params, period })}
+					onBack={() => navigate(null)}
+				/>
+			) : (
+				<HomeScreen onSubmit={navigate} />
+			)}
+			<Footer />
+		</>
 	);
 }
 

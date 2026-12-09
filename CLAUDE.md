@@ -18,7 +18,7 @@ Both levels have animated 3D scenes and export to image and video.
 - **Data source: Last.fm only for now.** The user enters a Last.fm username (public data, no OAuth in v1). Spotify users connect Spotify inside Last.fm. Qobuz users need a player that scrobbles to Last.fm/ListenBrainz.
 - **No file-import flow** (Spotify extended history, Google Takeout). The owner prefers Last.fm.
 - **Stack:** Vite + React + TypeScript SPA, deployed on Vercel. No Next.js.
-- **3D:** React Three Fiber + drei + postprocessing. **UI animation:** Framer Motion.
+- **3D:** React Three Fiber + drei + postprocessing. **UI animation:** Framer Motion, via the `motion` package (its current name; import from `motion/react`). The 3D scene is lazy-loaded so `three` (~280 kB gzip) only downloads when a recap opens. Scene text stays in the DOM for now (drei `Text` would fetch fonts from a CDN).
 - **Styling and UI primitives:** Tailwind CSS v4 (via `@tailwindcss/vite`, design tokens in `@theme` inside `src/index.css`) + Radix UI (unified `radix-ui` package) for accessible, unstyled primitives (dialogs, selects, tabs, etc.), styled with Tailwind. Fonts (Fredoka, Inter) self-hosted via `@fontsource-variable/*`; never load fonts or assets from third-party CDNs. No other component/CSS libraries.
 - **Server:** only small Vercel serverless functions in `api/` (Last.fm proxy with edge caching; later, Apple Music developer-token signing).
 - **Data fetching:** TanStack Query. Components never call `fetch`; they use the hooks in `src/api/` (e.g. `useTopArtists`, `useRecentPlays`). The only HTTP call lives in `src/api/lastfm/client.ts`, which talks to our proxy (`/api/lastfm`), never to Last.fm directly. Retries/backoff are configured in `src/api/queryClient.ts`.
