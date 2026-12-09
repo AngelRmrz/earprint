@@ -89,6 +89,8 @@ api/              # Vercel serverless functions (Last.fm proxy; also mounted by 
 
 ## Conventions
 
+- **All user-facing text in the app is Spanish** (copy, page titles, aria-labels, URL period slugs), with `Intl` formatting in `es` and `<html lang="es">`. Code, comments, commits and the README stay in English.
+
 - TypeScript strict mode. Small, typed modules. Prefer pure functions.
 - Run tests and type-check before declaring work done.
 - Ask before adding dependencies that change the stack above.
