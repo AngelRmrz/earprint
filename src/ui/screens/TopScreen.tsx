@@ -8,7 +8,8 @@ import {
 import type { TopPeriod } from '../../sources/types';
 import { topListInsights } from '../../stats/topLists';
 import { Button } from '../components/Button';
-import { ListAccordion } from '../components/ListAccordion';
+import { ArtistStrip } from '../components/ArtistStrip';
+import { Cover } from '../components/Cover';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { StatusPanel } from '../components/StatusPanel';
 import { Timeline } from '../components/Timeline';
@@ -140,15 +141,16 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 	const insights = topListInsights(artists.data);
 	const topArtist = insights.items[0];
 	const topAlbum = albums.data.items[0];
+	const artistImage = (name: string, imageUrl: string | null) =>
+		imageUrl ?? coverFor(name);
 
 	return (
-		<Shell period={period}>
-			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,0.85fr)] lg:grid-rows-[auto_1fr]">
-				{/* Left, top: title */}
-				<div className="lg:col-start-1 lg:row-start-1">{header}</div>
+		<Shell period={period} action={backButton}>
+			{/* Section 1: title, album scene, tracks */}
+			<section className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.85fr)]">
+				<div className="lg:pt-6">{header}</div>
 
-				{/* Center: the scene with its aura */}
-				<div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+				<div className="space-y-4">
 					<TopSceneSection
 						key={`${user}-${period}`}
 						covers={albums.data.items.slice(0, 5).map((a) => ({
@@ -167,85 +169,77 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 					)}
 				</div>
 
-				{/* Right: most played tracks as a timeline */}
-				<aside className="flex flex-col gap-6 lg:col-start-3 lg:row-span-2 lg:row-start-1">
-					<section className="rounded-card glass p-6">
-						<h2 className="mb-5 text-right font-bold text-snow">Canciones</h2>
-						<Timeline
-							items={tracks.data.items.slice(0, 8).map((t) => ({
-								key: `${t.artist}-${t.name}`,
-								name: t.name,
-								subtitle: t.artist,
-							}))}
-						/>
-					</section>
-					<div className="mt-auto flex justify-end">{backButton}</div>
-				</aside>
+				<section className="rounded-card glass p-6">
+					<h2 className="mb-5 text-right font-bold text-snow">Canciones</h2>
+					<Timeline
+						items={tracks.data.items.slice(0, 8).map((t) => ({
+							key: `${t.artist}-${t.name}`,
+							name: t.name,
+							subtitle: t.artist,
+						}))}
+					/>
+				</section>
+			</section>
 
-				{/* Left, bottom: lists and big numbers */}
-				<div className="flex flex-col gap-8 lg:col-start-1 lg:row-start-2">
-					<section className="rounded-card glass px-6 py-2">
-						<ListAccordion
-							sections={[
-								{
-									id: 'artists',
-									title: 'Artistas',
-									items: artists.data.items.map((a) => ({
-										key: a.name,
-										name: a.name,
-										playcount: a.playcount,
-										imageUrl: a.imageUrl ?? coverFor(a.name),
-									})),
-								},
-								{
-									id: 'albums',
-									title: 'Álbumes',
-									items: albums.data.items.map((a) => ({
-										key: `${a.artist}-${a.name}`,
-										name: a.name,
-										subtitle: a.artist,
-										playcount: a.playcount,
-										imageUrl: a.imageUrl,
-									})),
-								},
-							]}
-						/>
-					</section>
-
-					<dl className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] gap-6">
-						{topArtist && (
-							<div>
-								<dt className="text-xs font-semibold tracking-[0.2em] text-mist uppercase">
-									Artista n.º 1
-								</dt>
-								<dd className="mt-1 line-clamp-2 text-2xl leading-tight font-extrabold tracking-tight text-snow">
-									{topArtist.name}
-								</dd>
-								<dd className="text-sm text-amber">
-									{percent.format(insights.topShare)} de tu top {LIMIT}
-								</dd>
-							</div>
-						)}
-						<div>
-							<dt className="text-xs font-semibold tracking-[0.2em] text-mist uppercase">
-								Artistas
-							</dt>
-							<dd className="mt-1 text-4xl font-extrabold tracking-tight text-snow tabular-nums">
-								{count.format(insights.distinct)}
-							</dd>
-						</div>
-					</dl>
+			{/* Section 2: artists strip + featured #1 */}
+			<section className="mt-12 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+				<div className="min-w-0 rounded-card glass p-6">
+					<div className="mb-5 flex items-baseline justify-between gap-4">
+						<h2 className="font-bold text-snow">Artistas</h2>
+						<p className="text-sm text-mist">
+							{count.format(insights.distinct)}{' '}
+							{insights.distinct === 1 ? 'artista' : 'artistas'} en total
+						</p>
+					</div>
+					<ArtistStrip
+						artists={artists.data.items.slice(1).map((a, i) => ({
+							rank: i + 2,
+							name: a.name,
+							playcount: a.playcount,
+							imageUrl: artistImage(a.name, a.imageUrl),
+						}))}
+					/>
 				</div>
-			</div>
+
+				{topArtist && (
+					<article className="flex items-center gap-5 rounded-card glass p-6 lg:flex-col lg:items-start">
+						<Cover
+							name={topArtist.name}
+							imageUrl={artistImage(
+								topArtist.name,
+								artists.data.items[0]?.imageUrl ?? null,
+							)}
+							className="w-28 shrink-0 rounded-2xl text-3xl shadow-[0_0_40px_-8px_rgb(247_181_53/0.55)] ring-2 ring-amber lg:w-36"
+						/>
+						<div className="min-w-0">
+							<p className="text-xs font-semibold tracking-[0.3em] text-amber uppercase">
+								Artista n.º 1
+							</p>
+							<h2 className="mt-1 line-clamp-2 text-3xl leading-tight font-extrabold tracking-tight text-snow">
+								{topArtist.name}
+							</h2>
+							<p className="mt-2 text-sm text-mist-light">
+								{count.format(topArtist.playcount)} escuchas ·{' '}
+								<span className="text-amber">
+									{percent.format(insights.topShare)} de tu top {LIMIT}
+								</span>
+							</p>
+						</div>
+					</article>
+				)}
+			</section>
 		</Shell>
 	);
 }
 
 function Shell({
 	period,
+	action,
 	children,
 }: {
 	period?: TopPeriod;
+	/** Extra control in the top bar (e.g. "Probar otro usuario"). */
+	action?: React.ReactNode;
 	children: React.ReactNode;
 }) {
 	return (
@@ -257,14 +251,17 @@ function Shell({
 				>
 					earprint
 				</Link>
-				{period && (
-					<span
-						aria-hidden="true"
-						className="text-4xl font-extralight tracking-tight text-outline"
-					>
-						{STAMP[period]}
-					</span>
-				)}
+				<div className="flex items-center gap-5">
+					{action}
+					{period && (
+						<span
+							aria-hidden="true"
+							className="hidden text-4xl font-extralight tracking-tight text-outline sm:inline"
+						>
+							{STAMP[period]}
+						</span>
+					)}
+				</div>
 			</div>
 			{children}
 		</main>
