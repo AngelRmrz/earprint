@@ -60,3 +60,27 @@ export function cardPose(t: number, rank: number): CardPose {
 		opacity: clamp01(progress / 0.35),
 	};
 }
+
+export interface AuraPose {
+	/** Uniform scale of the arches. */
+	scale: number;
+	opacity: number;
+}
+
+/**
+ * The aura rises with the first card, then "breathes" slowly.
+ * Same `t` as the cards, so it is exportable frame by frame.
+ */
+export function auraPose(t: number): AuraPose {
+	const progress = clamp01(t / (ARRIVE * 1.4));
+	const settled = Math.max(0, t - ARRIVE * 1.4);
+	const breath = Math.sin(settled * 0.6) * 0.025 * clamp01(settled);
+	return {
+		scale: lerp(0.7, 1, easeOutCubic(progress)) + breath,
+		opacity: clamp01(progress * 1.2) * 0.9,
+	};
+}
+
+export function easeOutCubic(p: number): number {
+	return 1 - (1 - p) ** 3;
+}

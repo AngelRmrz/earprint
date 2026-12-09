@@ -1,23 +1,33 @@
 /**
- * Scene colors. Mirrors the Bubblegum cyber tokens in src/index.css (@theme);
+ * Scene colors. Mirrors the Midnight glass tokens in src/index.css (@theme);
  * WebGL cannot read CSS variables, so keep both in sync.
  */
 export const PALETTE = {
-	grape: '#1a0b2e',
-	grapeRaised: '#26123f',
-	bubblegum: '#ff3ea5',
-	cyber: '#6ee7ff',
-	lilac: '#c8a2ff',
-	milk: '#ffffff',
+	ink: '#07090e',
+	night: '#0b0e14',
+	glass: '#0a1a1e',
+	snow: '#f2f5f5',
+	teal: '#34d1c5',
+	amber: '#f7b535',
+	rose: '#e496a8',
+	lilac: '#a99cf0',
 } as const;
 
+/** Arch colors, inner to outer (the "aura" behind the covers). */
+export const AURA = [
+	PALETTE.rose,
+	PALETTE.lilac,
+	PALETTE.teal,
+	PALETTE.amber,
+] as const;
+
 const GRADIENTS: readonly (readonly [string, string])[] = [
-	[PALETTE.bubblegum, PALETTE.lilac],
-	[PALETTE.cyber, PALETTE.lilac],
-	[PALETTE.bubblegum, PALETTE.cyber],
-	[PALETTE.lilac, PALETTE.grapeRaised],
-	[PALETTE.cyber, PALETTE.grapeRaised],
-	[PALETTE.bubblegum, PALETTE.grapeRaised],
+	[PALETTE.teal, PALETTE.glass],
+	[PALETTE.amber, PALETTE.glass],
+	[PALETTE.rose, PALETTE.glass],
+	[PALETTE.lilac, PALETTE.glass],
+	[PALETTE.teal, PALETTE.lilac],
+	[PALETTE.amber, PALETTE.rose],
 ];
 
 /** FNV-1a: small, stable string hash. */

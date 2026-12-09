@@ -8,6 +8,7 @@ import {
 	STAGGER,
 	cardPose,
 	easeOutBack,
+	auraPose,
 } from './topTimeline';
 
 describe('cardPose', () => {
@@ -89,5 +90,22 @@ describe('fallback visuals', () => {
 		expect(initials('!!!')).toBe('♪');
 		expect(initials('  ')).toBe('♪');
 		expect(initials('2Pac')).toBe('2');
+	});
+});
+
+describe('auraPose', () => {
+	it('rises from hidden to full size, then breathes gently', () => {
+		const start = auraPose(0);
+		expect(start.opacity).toBe(0);
+		expect(start.scale).toBeCloseTo(0.7);
+		const settled = auraPose(INTRO_END);
+		expect(settled.opacity).toBeCloseTo(0.9);
+		for (let t = INTRO_END; t < INTRO_END + 20; t += 0.5) {
+			expect(Math.abs(auraPose(t).scale - 1)).toBeLessThanOrEqual(0.025);
+		}
+	});
+
+	it('is deterministic for the same t (frame-by-frame export)', () => {
+		expect(auraPose(3.21)).toEqual(auraPose(3.21));
 	});
 });

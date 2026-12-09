@@ -1,54 +1,102 @@
 @import 'tailwindcss';
 
 /*
-  earprint - Bubblegum cyber (Y2K)
-  Tailwind CSS v4: tokens live in @theme and generate utilities automatically.
-  e.g. --color-bubblegum  ->  bg-bubblegum, text-bubblegum, border-bubblegum, ring-bubblegum
+  earprint - Midnight glass
+  Layout ideas from a light "year in music" poster (big left title, hero
+  cover with concentric arches, timeline list), finish from a dark glass
+  dashboard (near-black, frosted cards with inner glow, teal + amber).
+
+  Tailwind CSS v4: tokens live in @theme and generate utilities
+  (--color-teal -> bg-teal, text-teal, border-teal...).
+  WebGL cannot read these: src/scenes/palette.ts mirrors them.
 */
 @theme {
-	/* Core palette */
-	--color-grape: #1a0b2e;
-	--color-bubblegum: #ff3ea5;
-	--color-cyber: #6ee7ff;
-	--color-lilac: #c8a2ff;
-	--color-milk: #ffffff;
+	/* Base */
+	--color-ink: #07090e; /* page background */
+	--color-night: #0b0e14; /* scene, raised areas */
+	--color-glass: #0a1a1e; /* card tint (used with transparency) */
+	--color-edge: #2c4546; /* hairline borders */
 
-	/* Supporting shades (derived, tweak freely) */
-	--color-grape-raised: #26123f;
-	--color-grape-line: #3a2160;
-	--color-bubblegum-hover: #ff6bbd;
-	--color-cyber-hover: #9af0ff;
-	--color-lilac-muted: #9d86c4;
+	/* Text: snow 17.6:1, mist 5.6:1 on night */
+	--color-snow: #f2f5f5;
+	--color-mist: #7a8e90;
+	--color-mist-light: #93a6a8;
 
-	/* Shape: very round corners, Y2K style */
-	--radius-chip: 0.75rem;
-	--radius-bubble: 1.75rem;
+	/* Accents (all >= 8:1 on night) */
+	--color-teal: #34d1c5;
+	--color-amber: #f7b535;
+	--color-rose: #e496a8;
+	--color-lilac: #a99cf0;
 
-	/* Glow effects -> shadow-glow-pink, shadow-glow-cyan */
-	--shadow-glow-pink: 0 0 24px rgb(255 62 165 / 0.55);
-	--shadow-glow-cyan: 0 0 24px rgb(110 231 255 / 0.5);
+	/* Shape */
+	--radius-card: 1.5rem;
 
 	/* Fonts: self-hosted via @fontsource-variable (imported in main.tsx) */
-	--font-display: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
 	--font-sans: 'Inter Variable', system-ui, sans-serif;
+	--font-display: 'Inter Variable', system-ui, sans-serif;
 }
 
-/* Gloss gradients -> bg-bubble, bg-chrome */
-@utility bg-bubble {
-	background-image: linear-gradient(
-		135deg,
-		var(--color-bubblegum),
-		var(--color-lilac)
-	);
+/* Frosted glass card with a soft inner glow (teal corner, amber bottom). */
+@utility glass {
+	background-color: rgb(10 26 30 / 0.55);
+	background-image:
+		radial-gradient(120% 80% at 0% 0%, rgb(52 209 197 / 0.13), transparent 60%),
+		radial-gradient(
+			90% 60% at 100% 100%,
+			rgb(247 181 53 / 0.07),
+			transparent 60%
+		);
+	border: 1px solid rgb(44 69 70 / 0.7);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.05),
+		0 24px 48px -24px rgb(0 0 0 / 0.7);
+	backdrop-filter: blur(18px);
 }
 
-@utility bg-chrome {
+/* Concentric arches (the "aura"), for DOM backdrops like the home page. */
+@utility bg-aura {
+	background-image:
+		radial-gradient(
+			circle at 50% 100%,
+			rgb(228 150 168 / 0.7) 0 15%,
+			transparent 15.4%
+		),
+		radial-gradient(
+			circle at 50% 100%,
+			rgb(169 156 240 / 0.5) 0 24%,
+			transparent 24.4%
+		),
+		radial-gradient(
+			circle at 50% 100%,
+			rgb(52 209 197 / 0.38) 0 33%,
+			transparent 33.4%
+		),
+		radial-gradient(
+			circle at 50% 100%,
+			rgb(247 181 53 / 0.22) 0 42%,
+			transparent 42.4%
+		);
+	filter: blur(10px);
+	/* Fade the base of the arches into the page. */
+	mask-image: linear-gradient(to bottom, black 45%, transparent 95%);
+}
+
+/* Teal -> amber text gradient for highlighted names. */
+@utility text-aurora {
 	background-image: linear-gradient(
-		135deg,
-		var(--color-cyber),
+		100deg,
+		var(--color-teal),
 		var(--color-lilac) 55%,
-		var(--color-bubblegum)
+		var(--color-amber)
 	);
+	background-clip: text;
+	color: transparent;
+}
+
+/* Outlined numerals, like a poster date stamp. */
+@utility text-outline {
+	color: transparent;
+	-webkit-text-stroke: 1.5px var(--color-mist);
 }
 
 @layer base {
@@ -62,19 +110,32 @@
 
 	body {
 		min-height: 100svh;
-		background-color: var(--color-grape);
-		color: var(--color-milk);
+		background-color: var(--color-ink);
+		/* Faint glows so the glass cards have something to blur. */
+		background-image:
+			radial-gradient(
+				60rem 40rem at 0% 0%,
+				rgb(52 209 197 / 0.08),
+				transparent 70%
+			),
+			radial-gradient(
+				50rem 40rem at 100% 100%,
+				rgb(247 181 53 / 0.06),
+				transparent 70%
+			);
+		background-attachment: fixed;
+		color: var(--color-snow);
 		font-family: var(--font-sans);
 	}
 
-	/* Visible keyboard focus for every interactive element (cyber: 12.9:1 on grape) */
+	/* Visible keyboard focus (teal: 10.2:1 on night) */
 	:focus-visible {
-		outline: 2px solid var(--color-cyber);
+		outline: 2px solid var(--color-teal);
 		outline-offset: 3px;
 	}
 
 	::selection {
-		background-color: var(--color-bubblegum);
-		color: var(--color-grape);
+		background-color: var(--color-teal);
+		color: var(--color-ink);
 	}
 }

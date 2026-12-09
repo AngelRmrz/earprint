@@ -11,11 +11,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS = {
-	// Grape text on the pink/lilac gradient: 5.7:1 to 8.9:1 contrast.
+	// Ink on teal: 10.5:1 contrast.
 	primary:
-		'bg-bubble font-semibold text-grape shadow-glow-pink hover:brightness-110',
-	ghost:
-		'border border-lilac-muted text-lilac hover:border-cyber hover:text-cyber',
+		'bg-teal font-semibold text-ink shadow-[0_0_32px_-6px_rgb(52_209_197/0.6)] hover:brightness-110',
+	ghost: 'glass font-medium text-snow hover:border-teal hover:text-teal',
 };
 
 export function Button({
@@ -25,7 +24,7 @@ export function Button({
 	type = 'button',
 	...props
 }: ButtonProps) {
-	const classes = `inline-block rounded-bubble px-5 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
+	const classes = `inline-block rounded-full px-6 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
 	if (asChild) return <Slot.Root className={classes} {...props} />;
 	return <button type={type} className={classes} {...props} />;
 }

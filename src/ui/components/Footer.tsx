@@ -1,13 +1,13 @@
 export function Footer() {
 	return (
-		<footer className="mx-auto max-w-3xl px-6 py-10 text-center text-xs text-lilac-muted">
+		<footer className="mx-auto max-w-3xl px-6 py-10 text-center text-xs text-mist">
 			<p>
 				Datos de escucha de{' '}
 				<a
 					href="https://www.last.fm"
 					target="_blank"
 					rel="noreferrer"
-					className="underline hover:text-cyber"
+					className="underline hover:text-teal"
 				>
 					Last.fm
 				</a>

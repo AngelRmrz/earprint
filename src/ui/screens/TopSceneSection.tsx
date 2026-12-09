@@ -38,13 +38,11 @@ export function TopSceneSection({ covers }: { covers: SceneCover[] }) {
 
 	return (
 		<div
-			className="h-[min(55svh,440px)] w-full overflow-hidden rounded-bubble"
+			className="h-[min(52svh,440px)] w-full overflow-hidden rounded-card border border-edge/60"
 			role="img"
 			aria-label={`Álbumes más escuchados: ${covers.map((c) => c.name).join(', ')}`}
 		>
-			<Suspense
-				fallback={<div className="h-full animate-pulse bg-grape-raised" />}
-			>
+			<Suspense fallback={<div className="h-full animate-pulse bg-night" />}>
 				<TopScene
 					covers={covers}
 					clock={reducedMotion ? STILL_CLOCK : liveClock}

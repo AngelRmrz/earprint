@@ -1,11 +1,21 @@
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import { useEffect, useRef, useState } from 'react';
-import type { Group, Mesh, MeshBasicMaterial, Texture } from 'three';
+import type {
+	Group,
+	Mesh,
+	MeshBasicMaterial,
+	PerspectiveCamera,
+	Texture,
+} from 'three';
 import type { SceneClock } from './clock';
-import { createFallbackTexture, loadCoverTexture } from './coverTexture';
+import {
+	createAuraTexture,
+	createFallbackTexture,
+	loadCoverTexture,
+} from './coverTexture';
 import { PALETTE } from './palette';
-import { MAX_CARDS, cardPose } from './topTimeline';
+import { MAX_CARDS, auraPose, cardPose } from './topTimeline';
 
 export interface SceneCover {
 	name: string;
@@ -21,8 +31,8 @@ interface TopSceneProps {
 }
 
 /** Glow frame colors; values above 1 feed the bloom pass. */
-const GLOW_FIRST: [number, number, number] = [2.2, 0.45, 1.3]; // bubblegum
-const GLOW_REST: [number, number, number] = [0.6, 1.6, 2.0]; // cyber
+const GLOW_FIRST: [number, number, number] = [1.7, 1.15, 0.25]; // amber
+const GLOW_REST: [number, number, number] = [0.3, 1.35, 1.25]; // teal
 
 export default function TopScene({
 	covers,
@@ -35,22 +45,76 @@ export default function TopScene({
 			className={className}
 			frameloop={animate ? 'always' : 'demand'}
 			dpr={[1, 2]}
-			camera={{ position: [0, 0.1, 6.2], fov: 45 }}
+			camera={{ position: [0, 0, 6.2], fov: 45 }}
 			gl={{ antialias: true }}
 		>
-			<color attach="background" args={[PALETTE.grape]} />
-			{covers.slice(0, MAX_CARDS).map((cover, rank) => (
-				<CoverCard
-					key={`${rank}-${cover.name}-${cover.imageUrl ?? ''}`}
-					cover={cover}
-					rank={rank}
-					clock={clock}
-				/>
-			))}
+			<color attach="background" args={[PALETTE.night]} />
+			<FitCamera />
+			{/* Shifted down so cards + arches are centered in the frame. */}
+			<group position={[0, -1.05, 0]}>
+				<Aura clock={clock} />
+				{covers.slice(0, MAX_CARDS).map((cover, rank) => (
+					<CoverCard
+						key={`${rank}-${cover.name}-${cover.imageUrl ?? ''}`}
+						cover={cover}
+						rank={rank}
+						clock={clock}
+					/>
+				))}
+			</group>
 			<EffectComposer>
 				<Bloom mipmapBlur luminanceThreshold={0.9} intensity={0.85} />
 			</EffectComposer>
 		</Canvas>
+	);
+}
+
+/** Half-width of the card arc (outer card edge), world units. */
+const SCENE_HALF_WIDTH = 3.5;
+const MIN_DISTANCE = 6.2;
+
+/** Moves the camera back on narrow canvases so the whole arc fits. */
+function FitCamera() {
+	useFrame(({ camera, size }) => {
+		const cam = camera as PerspectiveCamera;
+		const halfFov = (cam.fov * Math.PI) / 360;
+		const aspect = size.width / size.height;
+		const distance = Math.max(
+			MIN_DISTANCE,
+			SCENE_HALF_WIDTH / (Math.tan(halfFov) * aspect),
+		);
+		if (Math.abs(cam.position.z - distance) > 1e-3) {
+			cam.position.z = distance;
+			cam.updateProjectionMatrix();
+		}
+	});
+	return null;
+}
+
+/** Concentric arches behind the covers. */
+function Aura({ clock }: { clock: SceneClock }) {
+	const mesh = useRef<Mesh>(null);
+	const [texture] = useState(createAuraTexture);
+	useEffect(() => () => texture.dispose(), [texture]);
+
+	useFrame(() => {
+		const pose = auraPose(clock.getTime());
+		const m = mesh.current;
+		if (!m) return;
+		m.scale.setScalar(pose.scale);
+		(m.material as MeshBasicMaterial).opacity = pose.opacity;
+	});
+
+	return (
+		<mesh ref={mesh} position={[0, 1.45, -2]}>
+			<planeGeometry args={[8.2, 5.1]} />
+			<meshBasicMaterial
+				map={texture}
+				transparent
+				depthWrite={false}
+				toneMapped={false}
+			/>
+		</mesh>
 	);
 }
 
@@ -83,7 +147,7 @@ function CoverCard({
 	return (
 		<group ref={group}>
 			<mesh ref={glow} position={[0, 0, -0.01]}>
-				<planeGeometry args={[1.78, 1.78]} />
+				<planeGeometry args={[1.7, 1.7]} />
 				<meshBasicMaterial
 					color={rank === 0 ? GLOW_FIRST : GLOW_REST}
 					toneMapped={false}

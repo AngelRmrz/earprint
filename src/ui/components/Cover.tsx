@@ -30,7 +30,7 @@ export function Cover({ name, imageUrl, className = '' }: CoverProps) {
 	return (
 		<div
 			aria-hidden="true"
-			className={`grid aspect-square place-items-center font-display font-semibold text-milk/90 ${className}`}
+			className={`grid aspect-square place-items-center font-extrabold text-snow/90 ${className}`}
 			style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}
 		>
 			<span className="text-[0.9em]">{initials(name)}</span>
