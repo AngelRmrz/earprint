@@ -8,7 +8,7 @@ export function TopRoute() {
 	const navigate = useNavigate();
 	return (
 		<>
-			<title>{`${user}'s earprint · ${periodLabel(period)}`}</title>
+			<title>{`El earprint de ${user} · ${periodLabel(period)}`}</title>
 			<TopScreen
 				user={user}
 				period={period}

@@ -33,17 +33,22 @@ export function HomeScreen({ onSubmit }: HomeScreenProps) {
 				earprint
 			</h1>
 			<p className="mt-3 text-lg text-lilac">
-				Your listening <span className="text-bubblegum">fingerprint</span>, any
-				time of the year.
+				Tu <span className="text-bubblegum">huella musical</span>, en cualquier
+				momento del año.
 			</p>
 
-			<form onSubmit={submit} className="mt-10 space-y-6" noValidate>
+			<form
+				onSubmit={submit}
+				className="mt-10 space-y-6"
+				noValidate
+				autoComplete="off"
+			>
 				<div className="text-left">
 					<label
 						htmlFor="lastfm-user"
 						className="mb-2 block text-sm font-medium text-lilac"
 					>
-						Last.fm username
+						Usuario de Last.fm
 					</label>
 					<input
 						id="lastfm-user"
@@ -54,7 +59,7 @@ export function HomeScreen({ onSubmit }: HomeScreenProps) {
 						autoComplete="username"
 						autoCapitalize="none"
 						spellCheck={false}
-						placeholder="your-username"
+						placeholder="tu-usuario"
 						aria-invalid={showError}
 						aria-describedby="lastfm-user-help"
 						className="w-full rounded-bubble border border-lilac-muted bg-grape-raised px-5 py-3 text-milk placeholder:text-lilac-muted/70 focus:border-cyber"
@@ -64,22 +69,22 @@ export function HomeScreen({ onSubmit }: HomeScreenProps) {
 						className={`mt-2 text-sm ${showError ? 'text-bubblegum' : 'text-lilac-muted'}`}
 					>
 						{showError
-							? 'Usernames use 2 to 32 letters, numbers, "-" or "_".'
-							: 'Public data only. No password needed.'}
+							? 'El usuario tiene de 2 a 32 letras, números, «-» o «_».'
+							: 'Solo datos públicos. No necesitas contraseña.'}
 					</p>
 				</div>
 
 				<PeriodPicker value={period} onChange={setPeriod} />
 
 				<Button type="submit" disabled={!valid} className="w-full text-lg">
-					Make my earprint
+					Crear mi earprint
 				</Button>
 			</form>
 
 			<p className="mt-8 text-sm text-lilac-muted">
-				No Last.fm account? Create one and connect Spotify (or a player that
-				scrobbles) from your Last.fm settings. It only records what you play
-				after connecting.
+				¿No tienes cuenta de Last.fm? Créala y conecta Spotify (o un reproductor
+				que haga scrobbling) desde los ajustes de Last.fm. Solo registra lo que
+				escuches después de conectarlo.
 			</p>
 		</main>
 	);

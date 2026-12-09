@@ -23,7 +23,9 @@ interface TopScreenProps {
 }
 
 const LIMIT = 10;
-const percent = new Intl.NumberFormat('en', {
+const LOCALE = 'es';
+const count = new Intl.NumberFormat(LOCALE);
+const percent = new Intl.NumberFormat(LOCALE, {
 	style: 'percent',
 	maximumFractionDigits: 0,
 });
@@ -38,7 +40,7 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 
 	const backButton = (
 		<Button variant="ghost" asChild>
-			<Link to="/">Try another username</Link>
+			<Link to="/">Probar otro usuario</Link>
 		</Button>
 	);
 
@@ -58,7 +60,7 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 										for (const q of queries) if (q.isError) void q.refetch();
 									}}
 								>
-									Try again
+									Reintentar
 								</Button>
 							)}
 							{backButton}
@@ -73,7 +75,7 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 		return (
 			<Shell>
 				<p role="status" className="animate-pulse text-center text-lilac">
-					Reading {user}&rsquo;s listening&hellip;
+					Leyendo lo que escucha {user}&hellip;
 				</p>
 			</Shell>
 		);
@@ -82,10 +84,10 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 	const header = (
 		<header className="space-y-5 text-center">
 			<h1 className="font-display text-4xl font-semibold text-milk sm:text-5xl">
+				El earprint de{' '}
 				<span className="bg-chrome bg-clip-text text-transparent">
 					{profile.data.username}
 				</span>
-				&rsquo;s earprint
 			</h1>
 			<PeriodPicker value={period} onChange={onPeriodChange} />
 		</header>
@@ -100,13 +102,13 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 				<StatusPanel
 					title={
 						neverScrobbled
-							? 'No listening recorded yet'
-							: `Nothing played in: ${periodLabel(period).toLowerCase()}`
+							? 'Aún no hay escuchas registradas'
+							: `Nada escuchado en: ${periodLabel(period).toLowerCase()}`
 					}
 					body={
 						neverScrobbled
-							? 'Last.fm only records what you play after connecting a service. Play some music, then come back.'
-							: 'Try a longer period.'
+							? 'Last.fm solo registra lo que escuchas después de conectar un servicio. Pon algo de música y vuelve.'
+							: 'Prueba con un periodo más largo.'
 					}
 					actions={backButton}
 				/>
@@ -131,19 +133,20 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 			/>
 
 			<p className="text-center text-lilac">
-				{insights.distinct.toLocaleString('en')} artists
+				{count.format(insights.distinct)}{' '}
+				{insights.distinct === 1 ? 'artista' : 'artistas'}
 				{topArtist && (
 					<>
 						{' · '}
-						<span className="text-bubblegum">{topArtist.name}</span> is{' '}
-						{percent.format(insights.topShare)} of your top {LIMIT}
+						<span className="text-bubblegum">{topArtist.name}</span> es el{' '}
+						{percent.format(insights.topShare)} de tu top {LIMIT}
 					</>
 				)}
 			</p>
 
 			<div className="grid gap-5 md:grid-cols-3">
 				<RankedList
-					title="Top artists"
+					title="Artistas"
 					items={artists.data.items.map((a) => ({
 						key: a.name,
 						name: a.name,
@@ -152,7 +155,7 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 					}))}
 				/>
 				<RankedList
-					title="Top tracks"
+					title="Canciones"
 					items={tracks.data.items.map((t) => ({
 						key: `${t.artist}-${t.name}`,
 						name: t.name,
@@ -162,7 +165,7 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 					}))}
 				/>
 				<RankedList
-					title="Top albums"
+					title="Álbumes"
 					items={albums.data.items.map((a) => ({
 						key: `${a.artist}-${a.name}`,
 						name: a.name,

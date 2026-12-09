@@ -11,18 +11,18 @@ export function RouteError() {
 	return (
 		<main className="px-4 py-16">
 			<title>
-				{notFound ? 'Page not found · earprint' : 'Error · earprint'}
+				{notFound ? 'Página no encontrada · earprint' : 'Error · earprint'}
 			</title>
 			<StatusPanel
-				title={notFound ? 'Page not found' : 'Something went wrong'}
+				title={notFound ? 'Página no encontrada' : 'Algo salió mal'}
 				body={
 					notFound
-						? 'This link does not lead to an earprint.'
-						: 'An unexpected error happened. Please try again.'
+						? 'Este enlace no lleva a ningún earprint.'
+						: 'Ocurrió un error inesperado. Vuelve a intentarlo.'
 				}
 				actions={
 					<Button asChild>
-						<Link to="/">Make an earprint</Link>
+						<Link to="/">Crear un earprint</Link>
 					</Button>
 				}
 			/>

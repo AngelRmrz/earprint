@@ -14,7 +14,7 @@ interface RankedListProps {
 	items: RankedItem[];
 }
 
-const plays = new Intl.NumberFormat('en');
+const plays = new Intl.NumberFormat('es');
 
 export function RankedList({ title, items }: RankedListProps) {
 	return (

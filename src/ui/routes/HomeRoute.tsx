@@ -6,7 +6,7 @@ export function HomeRoute() {
 	const navigate = useNavigate();
 	return (
 		<>
-			<title>earprint: your listening fingerprint</title>
+			<title>earprint: tu huella musical</title>
 			<HomeScreen onSubmit={(params) => navigate(recapPath(params))} />
 		</>
 	);

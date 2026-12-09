@@ -14,7 +14,7 @@ export function PeriodPicker({ value, onChange }: PeriodPickerProps) {
 			value={value}
 			// Radix sends "" when the active item is clicked again; ignore it.
 			onValueChange={(next) => next && onChange(next as TopPeriod)}
-			aria-label="Period"
+			aria-label="Periodo"
 			className="flex flex-wrap justify-center gap-2"
 		>
 			{PERIODS.map((period) => (

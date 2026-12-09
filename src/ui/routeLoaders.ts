@@ -35,7 +35,7 @@ export function topLoader({ params }: LoaderFunctionArgs): RecapParams {
 	if (!period) {
 		throw redirect(recapPath({ user: params.user, period: DEFAULT_PERIOD }));
 	}
-	// Canonicalize raw values ("7day") to their slug ("7-days").
+	// Canonicalize raw values ("7day") and aliases ("7-days") to the slug.
 	const canonical = recapPath({ user: params.user, period });
 	if (`/u/${encodeURIComponent(params.user)}/${params.period}` !== canonical) {
 		throw redirect(canonical);

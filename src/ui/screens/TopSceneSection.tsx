@@ -40,7 +40,7 @@ export function TopSceneSection({ covers }: { covers: SceneCover[] }) {
 		<div
 			className="h-[min(55svh,440px)] w-full overflow-hidden rounded-bubble"
 			role="img"
-			aria-label={`Top albums: ${covers.map((c) => c.name).join(', ')}`}
+			aria-label={`Álbumes más escuchados: ${covers.map((c) => c.name).join(', ')}`}
 		>
 			<Suspense
 				fallback={<div className="h-full animate-pulse bg-grape-raised" />}

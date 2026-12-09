@@ -17,12 +17,13 @@ import { homeLoader, topLoader, userLoader } from './routeLoaders';
 describe('recap paths', () => {
 	it('builds readable paths', () => {
 		expect(recapPath({ user: 'addvers1', period: '7day' })).toBe(
-			'/u/addvers1/7-days',
+			'/u/addvers1/7-dias',
 		);
-		expect(recapPath({ user: 'RJ', period: 'overall' })).toBe('/u/RJ/all-time');
+		expect(recapPath({ user: 'RJ', period: 'overall' })).toBe('/u/RJ/siempre');
 	});
 
 	it('reads slugs and raw Last.fm periods', () => {
+		expect(periodFromSlug('12-meses')).toBe('12month');
 		expect(periodFromSlug('12-months')).toBe('12month');
 		expect(periodFromSlug('12month')).toBe('12month');
 		expect(periodFromSlug('forever')).toBeNull();
@@ -50,7 +51,7 @@ describe('recap paths', () => {
 	});
 
 	it('labels periods', () => {
-		expect(periodLabel('overall')).toBe('All time');
+		expect(periodLabel('overall')).toBe('Desde siempre');
 	});
 });
 
@@ -73,20 +74,20 @@ describe('route loaders', () => {
 
 	it('redirects old home links to the new path', () => {
 		expect(redirectOf(() => homeLoader(args('/?user=abc&period=7day')))).toBe(
-			'/u/abc/7-days',
+			'/u/abc/7-dias',
 		);
 		expect(homeLoader(args('/'))).toBeNull();
 	});
 
 	it('sends /u/:user to the default period', () => {
 		expect(redirectOf(() => userLoader(args('/u/abc', { user: 'abc' })))).toBe(
-			'/u/abc/1-month',
+			'/u/abc/1-mes',
 		);
 	});
 
 	it('returns params for a valid recap path', () => {
 		expect(
-			topLoader(args('/u/abc/7-days', { user: 'abc', period: '7-days' })),
+			topLoader(args('/u/abc/7-dias', { user: 'abc', period: '7-dias' })),
 		).toEqual({ user: 'abc', period: '7day' });
 	});
 
@@ -95,8 +96,9 @@ describe('route loaders', () => {
 			redirectOf(() =>
 				topLoader(args(`/u/abc/${period}`, { user: 'abc', period })),
 			);
-		expect(top('7day')).toBe('/u/abc/7-days');
-		expect(top('forever')).toBe('/u/abc/1-month');
+		expect(top('7day')).toBe('/u/abc/7-dias');
+		expect(top('7-days')).toBe('/u/abc/7-dias');
+		expect(top('forever')).toBe('/u/abc/1-mes');
 	});
 
 	it('404s on invalid usernames', () => {

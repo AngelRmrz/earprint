@@ -3,54 +3,54 @@ import { LastfmError } from '../api/lastfm';
 export interface ErrorMessage {
 	title: string;
 	body: string;
-	/** Whether a "Try again" button makes sense. */
+	/** Whether a "Reintentar" button makes sense. */
 	canRetry: boolean;
 }
 
-/** User-facing copy for any error coming out of the data layer. */
+/** User-facing copy (Spanish) for any error coming out of the data layer. */
 export function errorMessage(error: unknown, user: string): ErrorMessage {
 	if (!(error instanceof LastfmError)) {
 		return {
-			title: 'Something went wrong',
-			body: 'An unexpected error happened. Please try again.',
+			title: 'Algo salió mal',
+			body: 'Ocurrió un error inesperado. Vuelve a intentarlo.',
 			canRetry: true,
 		};
 	}
 	switch (error.kind) {
 		case 'user-not-found':
 			return {
-				title: `We couldn't find "${user}"`,
-				body: 'Check the spelling of your Last.fm username and try again.',
+				title: `No encontramos a «${user}»`,
+				body: 'Revisa cómo está escrito tu usuario de Last.fm y vuelve a intentarlo.',
 				canRetry: false,
 			};
 		case 'private':
 			return {
-				title: 'This listening history is private',
-				body: 'Turn off "Hide recent listening information" in your Last.fm privacy settings, then try again.',
+				title: 'Este historial es privado',
+				body: 'Desactiva la opción de ocultar tu actividad de escucha reciente en los ajustes de privacidad de Last.fm y vuelve a intentarlo.',
 				canRetry: true,
 			};
 		case 'rate-limited':
 			return {
-				title: 'Last.fm is busy right now',
-				body: 'Too many requests at once. Wait a few seconds and try again.',
+				title: 'Last.fm está saturado',
+				body: 'Demasiadas peticiones a la vez. Espera unos segundos y vuelve a intentarlo.',
 				canRetry: true,
 			};
 		case 'unavailable':
 			return {
-				title: 'Last.fm is having trouble',
-				body: 'Their service is not responding. Please try again in a moment.',
+				title: 'Last.fm tiene problemas',
+				body: 'Su servicio no responde. Vuelve a intentarlo en un momento.',
 				canRetry: true,
 			};
 		case 'network':
 			return {
-				title: 'You seem to be offline',
-				body: 'Check your connection and try again.',
+				title: 'Parece que no tienes conexión',
+				body: 'Revisa tu conexión a internet y vuelve a intentarlo.',
 				canRetry: true,
 			};
 		case 'invalid-request':
 			return {
-				title: 'Something went wrong',
-				body: 'Last.fm rejected the request. Please try again later.',
+				title: 'Algo salió mal',
+				body: 'Last.fm rechazó la petición. Vuelve a intentarlo más tarde.',
 				canRetry: false,
 			};
 	}

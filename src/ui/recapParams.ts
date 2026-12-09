@@ -1,17 +1,46 @@
 import type { TopPeriod } from '../sources/types';
 
-/** Periods with their URL slug (readable links) and label. */
+/**
+ * Periods with their URL slug (readable, Spanish like the UI) and label.
+ * `aliases` are older English slugs, still accepted and redirected.
+ */
 export const PERIODS: readonly {
 	value: TopPeriod;
 	slug: string;
+	aliases: readonly string[];
 	label: string;
 }[] = [
-	{ value: '7day', slug: '7-days', label: 'Last 7 days' },
-	{ value: '1month', slug: '1-month', label: 'Last month' },
-	{ value: '3month', slug: '3-months', label: 'Last 3 months' },
-	{ value: '6month', slug: '6-months', label: 'Last 6 months' },
-	{ value: '12month', slug: '12-months', label: 'Last 12 months' },
-	{ value: 'overall', slug: 'all-time', label: 'All time' },
+	{
+		value: '7day',
+		slug: '7-dias',
+		aliases: ['7-days'],
+		label: 'Últimos 7 días',
+	},
+	{ value: '1month', slug: '1-mes', aliases: ['1-month'], label: 'Último mes' },
+	{
+		value: '3month',
+		slug: '3-meses',
+		aliases: ['3-months'],
+		label: 'Últimos 3 meses',
+	},
+	{
+		value: '6month',
+		slug: '6-meses',
+		aliases: ['6-months'],
+		label: 'Últimos 6 meses',
+	},
+	{
+		value: '12month',
+		slug: '12-meses',
+		aliases: ['12-months'],
+		label: 'Últimos 12 meses',
+	},
+	{
+		value: 'overall',
+		slug: 'siempre',
+		aliases: ['all-time'],
+		label: 'Desde siempre',
+	},
 ];
 
 export const DEFAULT_PERIOD: TopPeriod = '1month';
@@ -24,9 +53,12 @@ export function isPeriod(value: string | null | undefined): value is TopPeriod {
 	return PERIODS.some((p) => p.value === value);
 }
 
-/** URL slug -> period. Also accepts raw Last.fm values ("7day"). */
+/** URL slug -> period. Also accepts aliases and raw Last.fm values ("7day"). */
 export function periodFromSlug(slug: string | undefined): TopPeriod | null {
-	const match = PERIODS.find((p) => p.slug === slug || p.value === slug);
+	if (slug === undefined) return null;
+	const match = PERIODS.find(
+		(p) => p.slug === slug || p.value === slug || p.aliases.includes(slug),
+	);
 	return match?.value ?? null;
 }
 
@@ -46,7 +78,7 @@ export interface RecapParams {
 	period: TopPeriod;
 }
 
-/** "/u/addvers1/7-days" */
+/** "/u/addvers1/7-dias" */
 export function recapPath({ user, period }: RecapParams): string {
 	return `/u/${encodeURIComponent(user)}/${slugFor(period)}`;
 }
