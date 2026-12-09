@@ -108,8 +108,16 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 					{profile.data.username}
 				</span>
 			</h1>
-			<PeriodPicker value={period} onChange={onPeriodChange} />
 		</div>
+	);
+
+	const periodBar = (
+		<PeriodPicker
+			variant="bar"
+			value={period}
+			onChange={onPeriodChange}
+			className="mx-auto w-fit"
+		/>
 	);
 
 	// "No data yet": Last.fm answers with empty lists, not an error.
@@ -119,6 +127,7 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 			<Shell period={period}>
 				<div className="mx-auto max-w-xl space-y-10">
 					{header}
+					{periodBar}
 					<StatusPanel
 						title={
 							neverScrobbled
@@ -146,11 +155,43 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 
 	return (
 		<Shell period={period} action={backButton}>
-			{/* Section 1: title, album scene, tracks */}
-			<section className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.85fr)]">
-				<div className="lg:pt-6">{header}</div>
+			{/* Section 1: title + #1 artist | period + scene | tracks */}
+			<section className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.85fr)]">
+				<div className="flex flex-col gap-5">
+					{header}
+					{topArtist && (
+						<article className="flex flex-1 flex-col gap-4 rounded-card glass p-5">
+							{/* Fills the space left by the title; square, never taller than the card. */}
+							<div className="flex min-h-28 flex-1 justify-center">
+								<Cover
+									name={topArtist.name}
+									imageUrl={artistImage(
+										topArtist.name,
+										artists.data.items[0]?.imageUrl ?? null,
+									)}
+									className="h-full max-h-[min(16rem,calc(100svh-640px))] max-w-full rounded-2xl text-4xl shadow-[0_0_40px_-8px_rgb(247_181_53/0.55)] ring-2 ring-amber"
+								/>
+							</div>
+							<div className="min-w-0 text-center">
+								<p className="text-[0.7rem] font-semibold tracking-[0.25em] text-amber uppercase">
+									Artista n.º 1
+								</p>
+								<h2 className="mt-0.5 truncate text-2xl leading-tight font-extrabold tracking-tight text-snow">
+									{topArtist.name}
+								</h2>
+								<p className="mt-1 text-sm text-mist-light">
+									{count.format(topArtist.playcount)} escuchas ·{' '}
+									<span className="text-amber">
+										{percent.format(insights.topShare)} del top {LIMIT}
+									</span>
+								</p>
+							</div>
+						</article>
+					)}
+				</div>
 
-				<div className="space-y-4">
+				<div className="flex min-w-0 flex-col gap-3">
+					{periodBar}
 					<TopSceneSection
 						key={`${user}-${period}`}
 						covers={albums.data.items.slice(0, 5).map((a) => ({
@@ -159,20 +200,20 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 						}))}
 					/>
 					{topAlbum && (
-						<div className="text-center">
-							<p className="text-xs font-semibold tracking-[0.3em] text-mist uppercase">
+						<p className="truncate text-center text-sm text-mist-light">
+							<span className="text-xs font-semibold tracking-[0.25em] text-mist uppercase">
 								Álbum n.º 1
-							</p>
-							<p className="mt-1 font-semibold text-snow">{topAlbum.name}</p>
-							<p className="text-sm text-mist-light">{topAlbum.artist}</p>
-						</div>
+							</span>{' '}
+							· <span className="font-semibold text-snow">{topAlbum.name}</span>{' '}
+							· {topAlbum.artist}
+						</p>
 					)}
 				</div>
 
-				<section className="rounded-card glass p-6">
-					<h2 className="mb-5 text-right font-bold text-snow">Canciones</h2>
+				<section className="rounded-card glass p-5">
+					<h2 className="mb-4 text-right font-bold text-snow">Canciones</h2>
 					<Timeline
-						items={tracks.data.items.slice(0, 8).map((t) => ({
+						items={tracks.data.items.slice(0, 6).map((t) => ({
 							key: `${t.artist}-${t.name}`,
 							name: t.name,
 							subtitle: t.artist,
@@ -181,52 +222,23 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 				</section>
 			</section>
 
-			{/* Section 2: artists strip + featured #1 */}
-			<section className="mt-12 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-				<div className="min-w-0 rounded-card glass p-6">
-					<div className="mb-5 flex items-baseline justify-between gap-4">
-						<h2 className="font-bold text-snow">Artistas</h2>
-						<p className="text-sm text-mist">
-							{count.format(insights.distinct)}{' '}
-							{insights.distinct === 1 ? 'artista' : 'artistas'} en total
-						</p>
-					</div>
-					<ArtistStrip
-						artists={artists.data.items.slice(1).map((a, i) => ({
-							rank: i + 2,
-							name: a.name,
-							playcount: a.playcount,
-							imageUrl: artistImage(a.name, a.imageUrl),
-						}))}
-					/>
+			{/* Section 2: artists #2-#10, full width */}
+			<section className="mt-6 rounded-card glass px-5 pt-4 pb-3">
+				<div className="mb-3 flex items-baseline justify-between gap-4">
+					<h2 className="font-bold text-snow">Artistas</h2>
+					<p className="text-sm text-mist">
+						{count.format(insights.distinct)}{' '}
+						{insights.distinct === 1 ? 'artista' : 'artistas'} en total
+					</p>
 				</div>
-
-				{topArtist && (
-					<article className="flex items-center gap-5 rounded-card glass p-6 lg:flex-col lg:items-start">
-						<Cover
-							name={topArtist.name}
-							imageUrl={artistImage(
-								topArtist.name,
-								artists.data.items[0]?.imageUrl ?? null,
-							)}
-							className="w-28 shrink-0 rounded-2xl text-3xl shadow-[0_0_40px_-8px_rgb(247_181_53/0.55)] ring-2 ring-amber lg:w-36"
-						/>
-						<div className="min-w-0">
-							<p className="text-xs font-semibold tracking-[0.3em] text-amber uppercase">
-								Artista n.º 1
-							</p>
-							<h2 className="mt-1 line-clamp-2 text-3xl leading-tight font-extrabold tracking-tight text-snow">
-								{topArtist.name}
-							</h2>
-							<p className="mt-2 text-sm text-mist-light">
-								{count.format(topArtist.playcount)} escuchas ·{' '}
-								<span className="text-amber">
-									{percent.format(insights.topShare)} de tu top {LIMIT}
-								</span>
-							</p>
-						</div>
-					</article>
-				)}
+				<ArtistStrip
+					artists={artists.data.items.slice(1).map((a, i) => ({
+						rank: i + 2,
+						name: a.name,
+						playcount: a.playcount,
+						imageUrl: artistImage(a.name, a.imageUrl),
+					}))}
+				/>
 			</section>
 		</Shell>
 	);
@@ -243,8 +255,8 @@ function Shell({
 	children: React.ReactNode;
 }) {
 	return (
-		<main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
-			<div className="mb-8 flex items-center justify-between">
+		<main className="mx-auto max-w-7xl px-4 py-4 sm:px-8">
+			<div className="mb-5 flex items-center justify-between">
 				<Link
 					to="/"
 					className="text-xl font-extrabold tracking-tight text-snow hover:text-teal"

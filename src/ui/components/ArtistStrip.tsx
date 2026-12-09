@@ -20,13 +20,13 @@ export function ArtistStrip({ artists }: { artists: StripArtist[] }) {
 					initial={{ opacity: 0, y: 8 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.04 * i, duration: 0.3 }}
-					className="w-32 shrink-0 snap-start sm:w-36"
+					className="w-24 shrink-0 snap-start lg:w-auto lg:min-w-0 lg:flex-1"
 				>
 					<div className="relative">
 						<Cover
 							name={artist.name}
 							imageUrl={artist.imageUrl}
-							className="w-full rounded-2xl text-2xl"
+							className="w-full rounded-xl text-xl"
 						/>
 						<span className="absolute top-2 left-2 rounded-full bg-ink/80 px-2 py-0.5 text-xs font-bold text-snow tabular-nums backdrop-blur">
 							{artist.rank}

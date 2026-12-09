@@ -38,7 +38,7 @@ export function TopSceneSection({ covers }: { covers: SceneCover[] }) {
 
 	return (
 		<div
-			className="h-[min(52svh,440px)] w-full overflow-hidden rounded-card border border-edge/60"
+			className="h-[clamp(240px,calc(100svh-450px),460px)] w-full overflow-hidden rounded-card border border-edge/60"
 			role="img"
 			aria-label={`Álbumes más escuchados: ${covers.map((c) => c.name).join(', ')}`}
 		>

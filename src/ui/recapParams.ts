@@ -9,37 +9,50 @@ export const PERIODS: readonly {
 	slug: string;
 	aliases: readonly string[];
 	label: string;
+	/** Compact label for the segmented bar. */
+	short: string;
 }[] = [
 	{
 		value: '7day',
 		slug: '7-dias',
 		aliases: ['7-days'],
 		label: 'Últimos 7 días',
+		short: '7 días',
 	},
-	{ value: '1month', slug: '1-mes', aliases: ['1-month'], label: 'Último mes' },
+	{
+		value: '1month',
+		slug: '1-mes',
+		aliases: ['1-month'],
+		label: 'Último mes',
+		short: '1 mes',
+	},
 	{
 		value: '3month',
 		slug: '3-meses',
 		aliases: ['3-months'],
 		label: 'Últimos 3 meses',
+		short: '3 meses',
 	},
 	{
 		value: '6month',
 		slug: '6-meses',
 		aliases: ['6-months'],
 		label: 'Últimos 6 meses',
+		short: '6 meses',
 	},
 	{
 		value: '12month',
 		slug: '12-meses',
 		aliases: ['12-months'],
 		label: 'Últimos 12 meses',
+		short: '12 meses',
 	},
 	{
 		value: 'overall',
 		slug: 'siempre',
 		aliases: ['all-time'],
 		label: 'Desde siempre',
+		short: 'Siempre',
 	},
 ];
 
