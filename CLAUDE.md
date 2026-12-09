@@ -33,6 +33,17 @@ Both levels have animated 3D scenes and export to image and video.
 - Last.fm: use `user.getTopArtists/Tracks/Albums` (periods: 7day, 1month, 3month, 6month, 12month, overall) for Level 1. Use `user.getRecentTracks` with `from`/`to` (UNIX UTC, max 200 per page, paginated) for Level 2 and exact calendar ranges.
 - Throttle requests, handle Last.fm error 29 (rate limit) with backoff, show progress for large histories, and handle: user not found, private listening history, no data yet.
 - Cache top-list responses at the edge to avoid hammering Last.fm. Use an identifiable User-Agent.
+- The User-Agent (with the owner's contact) comes from the `LASTFM_USER_AGENT` env var, set in `.env.local` and Vercel. Never hardcode the contact in code, tests or commits.
+- A brand-new Last.fm account returns `playcount: 0` and empty lists (`total: 0`), not an error. The UI must detect "no data yet" from empty results.
+
+## Images (decided 2026-12-08)
+
+- **Albums and tracks:** Last.fm cover (`extralarge`). Verified: ~96–98% coverage on top-50 albums, `Access-Control-Allow-Origin: *`. Tracks use their album cover. Last.fm's grey star (`2a96cbd8b46e442fc41c2b86b821562f`) counts as missing.
+- **Artists:** Last.fm gives no artist photos. Use the artist MBID from Last.fm -> Wikidata (property P434) -> image (P18) on Wikimedia Commons, resolved for a whole top list in **one SPARQL query**, through our proxy with long edge caching. Thumbnails via `commons.wikimedia.org/wiki/Special:FilePath/<file>?width=500` (CORS `*`). Measured ~70% of a top-50 artist list.
+- **Fallbacks:** artist -> cover of their top album -> generated visual (Bubblegum cyber style). Never leave an empty slot.
+- **Credits are required:** Commons images are CC-licensed. Fetch author and license via the Commons API (`extmetadata`, up to 50 files per request) and show them in an in-app "Credits" section **and** as a small credits line on exported images/videos.
+- **Rejected:** Deezer API (terms require app approval and forbid combining content with visuals, modifying it and local copies, which conflicts with export). Cover Art Archive (correct CORS but slow and adds ~0 coverage over Last.fm). Do not call MusicBrainz per artist (1 req/s per IP shared by all users).
+- CSP `img-src` must allow the Last.fm image CDN and `upload.wikimedia.org` / `commons.wikimedia.org`. Load images with `crossOrigin="anonymous"`.
 
 ## Security and privacy (non-negotiable)
 
@@ -69,7 +80,8 @@ api/              # Vercel serverless functions (Last.fm proxy; also mounted by 
 ## Open items to verify before relying on them
 
 - Behavior of Last.fm when a user's listening history is private (error shape, how to message it).
-- Cover art: Last.fm images can be missing or low quality. Consider Cover Art Archive or iTunes Search; **check CORS**, because images without CORS taint the canvas and break video/image export.
+- Resolved: cover art and artist photos, see "Images" above.
+- Whether to include CC BY-SA Commons photos (share-alike might apply to exported recaps) or restrict to CC BY / CC0 / public domain. Pending owner decision.
 - Resolved: `vite dev` does not run `api/` functions by itself, so `vite.config.ts` mounts `api/lastfm.ts` as dev middleware; `npm run dev` works without the Vercel CLI.
 - Spotify Web API is heavily restricted in Development Mode (Premium owner, few authorized users), so direct Spotify login is not planned.
 - Whether Qobuz exposes a listening-history endpoint at all.
