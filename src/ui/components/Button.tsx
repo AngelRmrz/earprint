@@ -2,7 +2,7 @@ import { Slot } from 'radix-ui';
 import type { ButtonHTMLAttributes } from 'react';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-	variant?: 'primary' | 'ghost';
+	variant?: 'primary' | 'ghost' | 'glow';
 	/**
 	 * Render the child element (e.g. a router <Link>) with the button styles
 	 * instead of a <button>, so navigation stays a real link.
@@ -15,6 +15,8 @@ const VARIANTS = {
 	primary:
 		'bg-teal font-semibold text-ink shadow-[0_0_32px_-6px_rgb(52_209_197/0.6)] hover:brightness-110',
 	ghost: 'glass font-medium text-snow hover:border-teal hover:text-teal',
+	// Highlighted action ("Compartir"): amber outline with a breathing glow.
+	glow: 'glow-amber border border-amber/70 bg-amber/10 font-semibold text-amber backdrop-blur hover:bg-amber hover:text-ink',
 };
 
 export function Button({
@@ -24,7 +26,7 @@ export function Button({
 	type = 'button',
 	...props
 }: ButtonProps) {
-	const classes = `inline-block rounded-full px-6 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
+	const classes = `inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
 	if (asChild) return <Slot.Root className={classes} {...props} />;
 	return <button type={type} className={classes} {...props} />;
 }

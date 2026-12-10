@@ -84,3 +84,9 @@ export function auraPose(t: number): AuraPose {
 export function easeOutCubic(p: number): number {
 	return 1 - (1 - p) ** 3;
 }
+
+/** Camera of the Top scene, shared by the live canvas and the export. */
+export const SCENE_CAMERA = {
+	position: [0, 0, 6.2] as [number, number, number],
+	fov: 45,
+};

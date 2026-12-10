@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import {
 	useListenerProfile,
 	useRecentPlays,
@@ -7,8 +8,10 @@ import {
 } from '../../api/lastfm';
 import type { TopPeriod } from '../../sources/types';
 import { computeRecap, durationLookup } from '../../stats';
+import type { PosterData } from '../../export/poster';
 import { BarChart } from '../components/BarChart';
 import { Button } from '../components/Button';
+import { ExportDialog } from '../components/ExportDialog';
 import { PeriodPicker } from '../components/PeriodPicker';
 import { RecapHeader } from '../components/RecapHeader';
 import { BackButton, RecapShell } from '../components/RecapShell';
@@ -27,7 +30,12 @@ import {
 	plural,
 	splitDuration,
 } from '../recapFormat';
-import { FULL_RECAP_PERIODS, periodLabel } from '../recapParams';
+import {
+	FULL_RECAP_PERIODS,
+	periodLabel,
+	periodSlug,
+	periodStamp,
+} from '../recapParams';
 import { FullRecapSkeleton } from './FullRecapSkeleton';
 import { TopSceneSection } from './TopSceneSection';
 
@@ -82,7 +90,16 @@ export function FullRecapScreen({
 					body={message.body}
 					actions={
 						<>
-							{message.canRetry && <Button onClick={retry}>Reintentar</Button>}
+							{message.canRetry && (
+								<Button onClick={retry}>
+									<ArrowClockwiseIcon
+										aria-hidden="true"
+										size={18}
+										weight="bold"
+									/>
+									Reintentar
+								</Button>
+							)}
 							<BackButton />
 						</>
 					}
@@ -203,8 +220,47 @@ export function FullRecapScreen({
 		},
 	];
 
+	const sceneCovers = (albums.data?.items ?? []).slice(0, 5).map((a) => ({
+		name: a.name,
+		imageUrl: a.imageUrl,
+	}));
+	const perDay = `${formatShortDuration(recap.listeningTime.totalMs / days)} al día`;
+	const poster: PosterData = {
+		kind: 'recap',
+		eyebrow: 'TU RESUMEN',
+		username: profile.data.username,
+		periodLabel: periodLabel(period),
+		stamp: periodStamp(period),
+		sceneCovers,
+		topAlbum: topAlbum
+			? { name: topAlbum.name, artist: topAlbum.artist }
+			: null,
+		time,
+		perDay,
+		topArtist: topArtist
+			? {
+					name: topArtist.name,
+					detail: `Artista n.º 1 · ${plural(topArtist.playcount, 'escucha')}`,
+				}
+			: null,
+		byHour: patterns.byHour,
+		peakHour: patterns.peakHour,
+		peakLabel:
+			patterns.peakHour === null ? '—' : formatHourRange(patterns.peakHour),
+		// Escuchas, días con música, racha más larga, día récord.
+		tiles: [tiles[0]!, tiles[4]!, tiles[5]!, tiles[6]!],
+	};
+
 	return (
-		<RecapShell nav={nav}>
+		<RecapShell
+			nav={nav}
+			actions={
+				<ExportDialog
+					data={poster}
+					fileBase={`earprint-${profile.data.username}-${periodSlug(period)}-resumen`}
+				/>
+			}
+		>
 			{/* Section 1: title + listening time | period + scene | when you listen */}
 			<section className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.85fr)]">
 				<div className="flex flex-col gap-5">
@@ -222,9 +278,7 @@ export function FullRecapScreen({
 									{time.unit}
 								</span>
 							</p>
-							<p className="mt-2 text-sm text-mist-light">
-								{formatShortDuration(recap.listeningTime.totalMs / days)} al día
-							</p>
+							<p className="mt-2 text-sm text-mist-light">{perDay}</p>
 							{recap.listeningTime.estimatedShare > ESTIMATE_NOTE_SHARE && (
 								<p className="mt-2 text-xs text-mist">
 									Estimado: Last.fm no guarda cuánto dura cada escucha.
@@ -252,13 +306,7 @@ export function FullRecapScreen({
 
 				<div className="flex min-w-0 flex-col gap-3">
 					{periodBar}
-					<TopSceneSection
-						key={`${user}-${period}`}
-						covers={(albums.data?.items ?? []).slice(0, 5).map((a) => ({
-							name: a.name,
-							imageUrl: a.imageUrl,
-						}))}
-					/>
+					<TopSceneSection key={`${user}-${period}`} covers={sceneCovers} />
 					{topAlbum && (
 						<p className="truncate text-center text-sm text-mist-light">
 							<span className="text-xs font-semibold tracking-[0.25em] text-mist uppercase">

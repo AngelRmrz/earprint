@@ -1,33 +1,27 @@
+import { UserSwitchIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import type { TopPeriod } from '../../sources/types';
 import {
 	FULL_RECAP_FALLBACK,
 	periodLabel,
+	periodStamp,
 	recapPath,
 	supportsFullRecap,
 	type RecapView,
 } from '../recapParams';
 import { Button } from './Button';
 
-/** Poster-style period stamp, top right. */
-const STAMP: Record<TopPeriod, string> = {
-	'7day': '7D',
-	'1month': '1M',
-	'3month': '3M',
-	'6month': '6M',
-	'12month': '12M',
-	overall: '∞',
-};
-
 interface RecapShellProps {
 	/** With user + period + view, the top bar shows the navigation. */
 	nav?: { user: string; period: TopPeriod; view: RecapView };
+	/** Extra controls next to "Probar otro usuario" (e.g. "Compartir"). */
+	actions?: ReactNode;
 	children: ReactNode;
 }
 
 /** Page frame for both recap views: logo, navigation and period stamp. */
-export function RecapShell({ nav, children }: RecapShellProps) {
+export function RecapShell({ nav, actions, children }: RecapShellProps) {
 	return (
 		<main className="mx-auto max-w-7xl px-4 py-4 sm:px-8">
 			<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -40,12 +34,15 @@ export function RecapShell({ nav, children }: RecapShellProps) {
 				{nav && (
 					<div className="flex flex-wrap items-center gap-3 sm:gap-5">
 						<ViewSwitch {...nav} />
-						<BackButton />
+						<div className="flex items-center gap-3">
+							<BackButton />
+							{actions}
+						</div>
 						<span
 							aria-hidden="true"
 							className="hidden text-4xl font-extralight tracking-tight text-outline sm:inline"
 						>
-							{STAMP[nav.period]}
+							{periodStamp(nav.period)}
 						</span>
 					</div>
 				)}
@@ -58,7 +55,10 @@ export function RecapShell({ nav, children }: RecapShellProps) {
 export function BackButton() {
 	return (
 		<Button variant="ghost" asChild>
-			<Link to="/">Probar otro usuario</Link>
+			<Link to="/">
+				<UserSwitchIcon aria-hidden="true" size={18} weight="bold" />
+				Probar otro usuario
+			</Link>
 		</Button>
 	);
 }

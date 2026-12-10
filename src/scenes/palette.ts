@@ -11,6 +11,10 @@ export const PALETTE = {
 	amber: '#f7b535',
 	rose: '#e496a8',
 	lilac: '#a99cf0',
+	// Text and hairlines, for the 2D export.
+	mist: '#7a8e90',
+	mistLight: '#93a6a8',
+	edge: '#2c4546',
 } as const;
 
 /** Arch colors, inner to outer (the "aura" behind the covers). */

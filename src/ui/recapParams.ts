@@ -75,7 +75,8 @@ export function periodFromSlug(slug: string | undefined): TopPeriod | null {
 	return match?.value ?? null;
 }
 
-function slugFor(period: TopPeriod): string {
+/** URL slug of a period ("7-dias"); also used in file names. */
+export function periodSlug(period: TopPeriod): string {
 	return PERIODS.find((p) => p.value === period)!.slug;
 }
 
@@ -104,7 +105,7 @@ export interface RecapParams {
 
 /** "/u/addvers1/7-dias", "/u/addvers1/7-dias/resumen" */
 export function recapPath({ user, period, view = 'top' }: RecapParams): string {
-	const base = `/u/${encodeURIComponent(user)}/${slugFor(period)}`;
+	const base = `/u/${encodeURIComponent(user)}/${periodSlug(period)}`;
 	return view === 'full' ? `${base}/${FULL_VIEW_SLUG}` : base;
 }
 
@@ -161,3 +162,15 @@ export function parseLegacySearch(search: string): RecapParams | null {
 	const period = query.get('period');
 	return { user, period: isPeriod(period) ? period : DEFAULT_PERIOD };
 }
+
+const STAMPS: Record<TopPeriod, string> = {
+	'7day': '7D',
+	'1month': '1M',
+	'3month': '3M',
+	'6month': '6M',
+	'12month': '12M',
+	overall: '∞',
+};
+
+/** Poster-style period stamp ("1M", "∞"), shown top right and on exports. */
+export const periodStamp = (period: TopPeriod) => STAMPS[period];

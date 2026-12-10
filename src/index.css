@@ -120,6 +120,32 @@
 	}
 }
 
+/* Amber halo for the highlighted action; breathes unless motion is reduced. */
+@utility glow-amber {
+	box-shadow:
+		0 0 22px -4px rgb(247 181 53 / 0.55),
+		inset 0 0 12px rgb(247 181 53 / 0.15);
+	animation: glow-breathe 2.8s ease-in-out infinite;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes glow-breathe {
+	0%,
+	100% {
+		box-shadow:
+			0 0 18px -6px rgb(247 181 53 / 0.45),
+			inset 0 0 10px rgb(247 181 53 / 0.12);
+	}
+	50% {
+		box-shadow:
+			0 0 30px -2px rgb(247 181 53 / 0.7),
+			inset 0 0 14px rgb(247 181 53 / 0.2);
+	}
+}
+
 /* Outlined numerals, like a poster date stamp. */
 @utility text-outline {
 	color: transparent;

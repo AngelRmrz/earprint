@@ -15,12 +15,15 @@ import {
 	loadCoverTexture,
 } from './coverTexture';
 import { PALETTE } from './palette';
-import { MAX_CARDS, auraPose, cardPose } from './topTimeline';
+import { MAX_CARDS, SCENE_CAMERA, auraPose, cardPose } from './topTimeline';
 
 export interface SceneCover {
 	name: string;
 	imageUrl: string | null;
 }
+
+/** Preloaded textures by image URL (export). null = failed to load. */
+export type PreloadedTextures = ReadonlyMap<string, Texture | null>;
 
 interface TopSceneProps {
 	covers: SceneCover[];
@@ -45,9 +48,29 @@ export default function TopScene({
 			className={className}
 			frameloop={animate ? 'always' : 'demand'}
 			dpr={[1, 2]}
-			camera={{ position: [0, 0, 6.2], fov: 45 }}
+			camera={SCENE_CAMERA}
 			gl={{ antialias: true }}
 		>
+			<TopSceneContents covers={covers} clock={clock} />
+		</Canvas>
+	);
+}
+
+/**
+ * Everything inside the canvas. Shared by the live <Canvas> and the image
+ * export, which renders it off screen at a fixed `t` with preloaded textures.
+ */
+export function TopSceneContents({
+	covers,
+	clock,
+	textures,
+}: {
+	covers: SceneCover[];
+	clock: SceneClock;
+	textures?: PreloadedTextures;
+}) {
+	return (
+		<>
 			<color attach="background" args={[PALETTE.night]} />
 			<FitCamera />
 			{/* Shifted down so cards + arches are centered in the frame. */}
@@ -59,13 +82,14 @@ export default function TopScene({
 						cover={cover}
 						rank={rank}
 						clock={clock}
+						textures={textures}
 					/>
 				))}
 			</group>
 			<EffectComposer>
 				<Bloom mipmapBlur luminanceThreshold={0.9} intensity={0.85} />
 			</EffectComposer>
-		</Canvas>
+		</>
 	);
 }
 
@@ -122,15 +146,17 @@ function CoverCard({
 	cover,
 	rank,
 	clock,
+	textures,
 }: {
 	cover: SceneCover;
 	rank: number;
 	clock: SceneClock;
+	textures?: PreloadedTextures;
 }) {
 	const group = useRef<Group>(null);
 	const face = useRef<Mesh>(null);
 	const glow = useRef<Mesh>(null);
-	const texture = useCoverTexture(cover);
+	const texture = useCoverTexture(cover, textures);
 
 	useFrame(() => {
 		const pose = cardPose(clock.getTime(), rank);
@@ -162,13 +188,20 @@ function CoverCard({
 	);
 }
 
-/** Generated texture right away, swapped for the real cover once loaded. */
-function useCoverTexture({ name, imageUrl }: SceneCover): Texture {
+/**
+ * Generated texture right away, swapped for the real cover once loaded.
+ * With `textures` (export), uses the preloaded one and loads nothing.
+ */
+function useCoverTexture(
+	{ name, imageUrl }: SceneCover,
+	textures?: PreloadedTextures,
+): Texture {
+	const preloaded = imageUrl ? textures?.get(imageUrl) : undefined;
 	const [fallback] = useState(() => createFallbackTexture(name));
 	const [loaded, setLoaded] = useState<Texture | null>(null);
 
 	useEffect(() => {
-		if (!imageUrl) return;
+		if (!imageUrl || preloaded !== undefined) return;
 		let active = true;
 		let result: Texture | null = null;
 		loadCoverTexture(imageUrl).then((texture) => {
@@ -180,9 +213,9 @@ function useCoverTexture({ name, imageUrl }: SceneCover): Texture {
 			active = false;
 			result?.dispose();
 		};
-	}, [imageUrl]);
+	}, [imageUrl, preloaded]);
 
 	useEffect(() => () => fallback.dispose(), [fallback]);
 
-	return loaded ?? fallback;
+	return preloaded ?? loaded ?? fallback;
 }

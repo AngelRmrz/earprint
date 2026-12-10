@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon } from '@phosphor-icons/react';
 import {
 	useListenerProfile,
 	useTopAlbums,
@@ -7,7 +8,9 @@ import {
 import { useArtistPhotos } from '../../api/artistImages';
 import type { TopArtist, TopPeriod } from '../../sources/types';
 import { topListInsights } from '../../stats/topLists';
+import type { PosterData } from '../../export/poster';
 import { ArtistStrip } from '../components/ArtistStrip';
+import { ExportDialog } from '../components/ExportDialog';
 import { Button } from '../components/Button';
 import { Cover } from '../components/Cover';
 import { PeriodPicker } from '../components/PeriodPicker';
@@ -19,7 +22,7 @@ import { Timeline } from '../components/Timeline';
 import { artistVisual, createCoverFinder } from '../covers';
 import { creditLine, type PhotoCredit } from '../credits';
 import { errorMessage } from '../errorMessages';
-import { periodLabel } from '../recapParams';
+import { periodLabel, periodSlug, periodStamp } from '../recapParams';
 import { TopSceneSection } from './TopSceneSection';
 import { TopSkeleton } from './TopSkeleton';
 
@@ -64,6 +67,11 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 										for (const q of queries) if (q.isError) void q.refetch();
 									}}
 								>
+									<ArrowClockwiseIcon
+										aria-hidden="true"
+										size={18}
+										weight="bold"
+									/>
 									Reintentar
 								</Button>
 							)}
@@ -151,9 +159,40 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 	const credits: PhotoCredit[] = shown.flatMap(({ artist, visual }) =>
 		visual.photo ? [{ artist: artist.name, photo: visual.photo }] : [],
 	);
+	const sceneCovers = albums.data.items.slice(0, 5).map((a) => ({
+		name: a.name,
+		imageUrl: a.imageUrl,
+	}));
+	const poster: PosterData = {
+		kind: 'top',
+		eyebrow: 'TU EARPRINT',
+		username: profile.data.username,
+		periodLabel: periodLabel(period),
+		stamp: periodStamp(period),
+		sceneCovers,
+		topAlbum: topAlbum
+			? { name: topAlbum.name, artist: topAlbum.artist }
+			: null,
+		artists: shown.map(({ artist, visual }) => ({
+			name: artist.name,
+			playcount: artist.playcount,
+			imageUrl: visual.imageUrl,
+			kind: visual.kind,
+			photo: visual.photo,
+		})),
+		tracks: tracks.data.items.map((t) => ({ name: t.name, artist: t.artist })),
+	};
 
 	return (
-		<RecapShell nav={nav}>
+		<RecapShell
+			nav={nav}
+			actions={
+				<ExportDialog
+					data={poster}
+					fileBase={`earprint-${profile.data.username}-${periodSlug(period)}`}
+				/>
+			}
+		>
 			{/* Section 1: title + #1 artist | period + scene | tracks */}
 			<section className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.85fr)]">
 				<div className="flex flex-col gap-5">
@@ -194,13 +233,7 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 
 				<div className="flex min-w-0 flex-col gap-3">
 					{periodBar}
-					<TopSceneSection
-						key={`${user}-${period}`}
-						covers={albums.data.items.slice(0, 5).map((a) => ({
-							name: a.name,
-							imageUrl: a.imageUrl,
-						}))}
-					/>
+					<TopSceneSection key={`${user}-${period}`} covers={sceneCovers} />
 					{topAlbum && (
 						<p className="truncate text-center text-sm text-mist-light">
 							<span className="text-xs font-semibold tracking-[0.25em] text-mist uppercase">
