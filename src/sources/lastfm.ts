@@ -92,6 +92,7 @@ export function toTopArtists(raw: RawTopArtistsResponse): TopList<TopArtist> {
 		items: toArray(raw.topartists.artist).map((a) => ({
 			rank: toInt(a['@attr'].rank),
 			name: a.name,
+			mbid: a.mbid || null,
 			playcount: toInt(a.playcount),
 			url: a.url,
 			imageUrl: pickImage(a.image),

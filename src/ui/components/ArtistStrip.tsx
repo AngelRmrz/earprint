@@ -6,6 +6,7 @@ export interface StripArtist {
 	name: string;
 	playcount: number;
 	imageUrl: string | null;
+	kind: 'cover' | 'photo';
 }
 
 const plays = new Intl.NumberFormat('es');
@@ -26,6 +27,7 @@ export function ArtistStrip({ artists }: { artists: StripArtist[] }) {
 						<Cover
 							name={artist.name}
 							imageUrl={artist.imageUrl}
+							kind={artist.kind}
 							className="w-full rounded-xl text-xl"
 						/>
 						<span className="absolute top-2 left-2 rounded-full bg-ink/80 px-2 py-0.5 text-xs font-bold text-snow tabular-nums backdrop-blur">

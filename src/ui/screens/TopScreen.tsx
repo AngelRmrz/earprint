@@ -4,17 +4,20 @@ import {
 	useTopArtists,
 	useTopTracks,
 } from '../../api/lastfm';
-import type { TopPeriod } from '../../sources/types';
+import { useArtistPhotos } from '../../api/artistImages';
+import type { TopArtist, TopPeriod } from '../../sources/types';
 import { topListInsights } from '../../stats/topLists';
 import { ArtistStrip } from '../components/ArtistStrip';
 import { Button } from '../components/Button';
 import { Cover } from '../components/Cover';
 import { PeriodPicker } from '../components/PeriodPicker';
+import { PhotoCredits } from '../components/PhotoCredits';
 import { RecapHeader } from '../components/RecapHeader';
 import { BackButton, RecapShell } from '../components/RecapShell';
 import { StatusPanel } from '../components/StatusPanel';
 import { Timeline } from '../components/Timeline';
-import { createCoverFinder } from '../covers';
+import { artistVisual, createCoverFinder } from '../covers';
+import { creditLine, type PhotoCredit } from '../credits';
 import { errorMessage } from '../errorMessages';
 import { periodLabel } from '../recapParams';
 import { TopSceneSection } from './TopSceneSection';
@@ -41,6 +44,8 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 	const tracks = useTopTracks(params);
 	const albums = useTopAlbums(params);
 	const queries = [profile, artists, tracks, albums];
+	// Optional: failures fall back to album covers, never to an error screen.
+	const photos = useArtistPhotos(artists.data?.items.map((a) => a.mbid) ?? []);
 	const nav = { user, period, view: 'top' as const };
 
 	const failed = queries.find((q) => q.isError);
@@ -79,7 +84,15 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 		/>
 	);
 
-	if (!profile.data || !artists.data || !tracks.data || !albums.data) {
+	// Photos are fetched once the artists are known (one cached request); wait
+	// for them so covers do not swap for photos after the first paint.
+	if (
+		!profile.data ||
+		!artists.data ||
+		!tracks.data ||
+		!albums.data ||
+		photos.isLoading
+	) {
 		return (
 			<RecapShell nav={nav}>
 				<TopSkeleton
@@ -128,8 +141,16 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 	const insights = topListInsights(artists.data);
 	const topArtist = insights.items[0];
 	const topAlbum = albums.data.items[0];
-	const artistImage = (name: string, imageUrl: string | null) =>
-		imageUrl ?? coverFor(name);
+	const visualOf = (artist: TopArtist) =>
+		artistVisual(artist, photos.photoFor, coverFor);
+	const shown = artists.data.items.map((artist) => ({
+		artist,
+		visual: visualOf(artist),
+	}));
+	const topVisual = shown[0]?.visual;
+	const credits: PhotoCredit[] = shown.flatMap(({ artist, visual }) =>
+		visual.photo ? [{ artist: artist.name, photo: visual.photo }] : [],
+	);
 
 	return (
 		<RecapShell nav={nav}>
@@ -143,10 +164,8 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 							<div className="flex min-h-28 flex-1 justify-center">
 								<Cover
 									name={topArtist.name}
-									imageUrl={artistImage(
-										topArtist.name,
-										artists.data.items[0]?.imageUrl ?? null,
-									)}
+									imageUrl={topVisual?.imageUrl ?? null}
+									kind={topVisual?.kind}
 									className="h-full max-h-[min(16rem,calc(100svh-640px))] max-w-full rounded-2xl text-4xl shadow-[0_0_40px_-8px_rgb(247_181_53/0.55)] ring-2 ring-amber"
 								/>
 							</div>
@@ -163,6 +182,11 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 										{percent.format(insights.topShare)} del top {LIMIT}
 									</span>
 								</p>
+								{topVisual?.photo && (
+									<p className="mt-1 truncate text-[0.65rem] text-mist">
+										{creditLine(topVisual.photo)}
+									</p>
+								)}
 							</div>
 						</article>
 					)}
@@ -204,17 +228,21 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 			<section className="mt-6 rounded-card glass px-5 pt-4 pb-3">
 				<div className="mb-3 flex items-baseline justify-between gap-4">
 					<h2 className="font-bold text-snow">Artistas</h2>
-					<p className="text-sm text-mist">
-						{count.format(insights.distinct)}{' '}
-						{insights.distinct === 1 ? 'artista' : 'artistas'} en total
-					</p>
+					<div className="flex items-baseline gap-4">
+						<PhotoCredits credits={credits} />
+						<p className="text-sm text-mist">
+							{count.format(insights.distinct)}{' '}
+							{insights.distinct === 1 ? 'artista' : 'artistas'} en total
+						</p>
+					</div>
 				</div>
 				<ArtistStrip
-					artists={artists.data.items.slice(1).map((a, i) => ({
+					artists={shown.slice(1).map(({ artist, visual }, i) => ({
 						rank: i + 2,
-						name: a.name,
-						playcount: a.playcount,
-						imageUrl: artistImage(a.name, a.imageUrl),
+						name: artist.name,
+						playcount: artist.playcount,
+						imageUrl: visual.imageUrl,
+						kind: visual.kind,
 					}))}
 				/>
 			</section>

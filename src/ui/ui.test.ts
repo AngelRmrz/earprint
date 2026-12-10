@@ -2,7 +2,9 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { LastfmError, type LastfmErrorKind } from '../api/lastfm';
 import type { TopAlbum } from '../sources/types';
-import { createCoverFinder } from './covers';
+import type { ArtistPhoto } from '../api/artistImages';
+import { artistVisual, createCoverFinder } from './covers';
+import { creditLine, exportCreditsLine } from './credits';
 import { errorMessage } from './errorMessages';
 import {
 	DEFAULT_PERIOD,
@@ -236,5 +238,56 @@ describe('full recap', () => {
 		// Same key a few minutes later, within the same 10-minute step.
 		expect(rollingRange('7day', now + 2 * 60_000)).toEqual(range);
 		expect(rollingRange('overall', now)).toBeNull();
+	});
+});
+
+describe('artist images', () => {
+	const photo: ArtistPhoto = {
+		url: 'https://thumb.wikimedia.org/x.jpg',
+		width: 500,
+		height: 300,
+		pageUrl: 'https://commons.wikimedia.org/wiki/File:X.jpg',
+		file: 'X.jpg',
+		author: 'Jo',
+		license: 'CC BY-SA 4.0',
+		licenseUrl: null,
+	};
+	const photoFor = (mbid: string | null) =>
+		mbid === 'with-photo' ? photo : null;
+	const coverFor = (name: string) => (name === 'Björk' ? 'post.jpg' : null);
+
+	it('prefers the photo, then the top album cover, then nothing', () => {
+		expect(
+			artistVisual(
+				{ name: 'A', mbid: 'with-photo', imageUrl: null },
+				photoFor,
+				coverFor,
+			),
+		).toEqual({ imageUrl: photo.url, kind: 'photo', photo });
+		expect(
+			artistVisual(
+				{ name: 'Björk', mbid: null, imageUrl: null },
+				photoFor,
+				coverFor,
+			),
+		).toEqual({ imageUrl: 'post.jpg', kind: 'cover', photo: null });
+		expect(
+			artistVisual(
+				{ name: 'Nobody', mbid: 'x', imageUrl: null },
+				photoFor,
+				coverFor,
+			).imageUrl,
+		).toBeNull();
+	});
+
+	it('writes credit lines', () => {
+		expect(creditLine(photo)).toBe('Foto: Jo · CC BY-SA 4.0');
+		expect(creditLine({ ...photo, author: null })).toBe(
+			'Foto: Wikimedia Commons · CC BY-SA 4.0',
+		);
+		expect(exportCreditsLine([{ artist: 'A', photo }])).toBe(
+			'Fotos vía Wikimedia Commons: A: Jo (CC BY-SA 4.0)',
+		);
+		expect(exportCreditsLine([])).toBe('');
 	});
 });

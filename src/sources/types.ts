@@ -22,6 +22,8 @@ export type TopPeriod =
 export interface TopArtist {
 	rank: number;
 	name: string;
+	/** MusicBrainz artist ID, used to look up a photo. Null when Last.fm has none. */
+	mbid: string | null;
 	playcount: number;
 	url: string;
 	imageUrl: string | null;
