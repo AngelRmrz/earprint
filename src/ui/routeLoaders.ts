@@ -1,7 +1,10 @@
 import { data, redirect, type LoaderFunctionArgs } from 'react-router';
 import {
 	DEFAULT_PERIOD,
+	FULL_RECAP_FALLBACK,
+	FULL_VIEW_SLUG,
 	isValidUsername,
+	supportsFullRecap,
 	parseLegacySearch,
 	periodFromSlug,
 	recapPath,
@@ -41,6 +44,24 @@ export function topLoader({ params }: LoaderFunctionArgs): RecapParams {
 		throw redirect(canonical);
 	}
 	return { user: params.user, period };
+}
+
+/** "/u/:user/:period/resumen" */
+export function fullRecapLoader({
+	params,
+}: LoaderFunctionArgs): Required<RecapParams> {
+	if (!isValidUsername(params.user)) throw notFound();
+	const period = periodFromSlug(params.period);
+	const view = 'full' as const;
+	if (!period || !supportsFullRecap(period)) {
+		throw redirect(
+			recapPath({ user: params.user, period: FULL_RECAP_FALLBACK, view }),
+		);
+	}
+	const canonical = recapPath({ user: params.user, period, view });
+	const requested = `/u/${encodeURIComponent(params.user)}/${params.period}/${FULL_VIEW_SLUG}`;
+	if (requested !== canonical) throw redirect(canonical);
+	return { user: params.user, period, view };
 }
 
 /** Any other path. */

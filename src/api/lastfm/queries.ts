@@ -82,8 +82,9 @@ export function recentPlaysQuery(range: RecentRange) {
 		initialPageParam: 1,
 		getNextPageParam: (last) =>
 			last.page < last.totalPages ? last.page + 1 : undefined,
-		// A range that ended over an hour ago will not change; keep it.
-		staleTime: closedRange ? Infinity : 60 * 1000,
+		// A range that ended over an hour ago will not change; keep it. An open
+		// one is reloaded at most every ten minutes: it can be hundreds of pages.
+		staleTime: closedRange ? Infinity : TEN_MINUTES,
 		enabled: range.user.trim().length > 0 && range.from < range.to,
 	});
 }
@@ -103,6 +104,9 @@ export const useTopAlbums = (params: TopListParams) =>
 export interface RecentPlaysProgress {
 	loadedPages: number;
 	totalPages: number;
+	/** Plays loaded so far, and in the whole range (0 until the first page). */
+	loadedPlays: number;
+	totalPlays: number;
 	/** 0..1, for progress bars. */
 	ratio: number;
 	done: boolean;
@@ -130,6 +134,8 @@ export function useRecentPlays(range: RecentRange) {
 	const progress: RecentPlaysProgress = {
 		loadedPages: pages.length,
 		totalPages,
+		loadedPlays: events.length,
+		totalPlays: pages[0]?.total ?? 0,
 		ratio: done ? 1 : totalPages > 0 ? pages.length / totalPages : 0,
 		done,
 	};

@@ -5,6 +5,7 @@ import type { SceneCover } from '../../scenes/TopScene';
 import { INTRO_END } from '../../scenes/topTimeline';
 import { supportsWebGL } from '../../scenes/webgl';
 import { Cover } from '../components/Cover';
+import { Skeleton } from '../components/Skeleton';
 
 // three.js is large: only download it when a recap is shown.
 const TopScene = lazy(() => import('../../scenes/TopScene'));
@@ -12,11 +13,21 @@ const TopScene = lazy(() => import('../../scenes/TopScene'));
 /** Final, settled frame used when motion is reduced. */
 const STILL_CLOCK = fixedClock(INTRO_END + 1);
 
+/** Scene height; follows the viewport so the recap fits one screen. Shared with skeletons. */
+export const SCENE_HEIGHT = 'h-[clamp(240px,calc(100svh-450px),460px)]';
+
 /**
  * The 3D scene, or a static cover row without WebGL. Mount it with a `key`
  * that changes with the data, so each new recap replays the intro.
  */
-export function TopSceneSection({ covers }: { covers: SceneCover[] }) {
+export function TopSceneSection({
+	covers,
+	label = 'Álbumes más escuchados',
+}: {
+	covers: SceneCover[];
+	/** Start of the accessible description; the album names follow. */
+	label?: string;
+}) {
 	const reducedMotion = useReducedMotion() ?? false;
 	const [webgl] = useState(supportsWebGL);
 	const [liveClock] = useState(() => createLiveClock());
@@ -38,11 +49,11 @@ export function TopSceneSection({ covers }: { covers: SceneCover[] }) {
 
 	return (
 		<div
-			className="h-[clamp(240px,calc(100svh-450px),460px)] w-full overflow-hidden rounded-card border border-edge/60"
+			className={`${SCENE_HEIGHT} w-full overflow-hidden rounded-card border border-edge/60`}
 			role="img"
-			aria-label={`Álbumes más escuchados: ${covers.map((c) => c.name).join(', ')}`}
+			aria-label={`${label}: ${covers.map((c) => c.name).join(', ')}`}
 		>
-			<Suspense fallback={<div className="h-full animate-pulse bg-night" />}>
+			<Suspense fallback={<Skeleton className="h-full w-full rounded-none" />}>
 				<TopScene
 					covers={covers}
 					clock={reducedMotion ? STILL_CLOCK : liveClock}

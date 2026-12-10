@@ -86,14 +86,71 @@ export function isValidUsername(value: string | undefined): value is string {
 	return value !== undefined && USERNAME.test(value);
 }
 
+/**
+ * top: Level 1, top lists (cheap, every period).
+ * full: Level 2, the full recap from individual plays ("/resumen").
+ */
+export type RecapView = 'top' | 'full';
+
+/** URL segment of the full recap. */
+export const FULL_VIEW_SLUG = 'resumen';
+
 export interface RecapParams {
 	user: string;
 	period: TopPeriod;
+	/** Default "top". */
+	view?: RecapView;
 }
 
-/** "/u/addvers1/7-dias" */
-export function recapPath({ user, period }: RecapParams): string {
-	return `/u/${encodeURIComponent(user)}/${slugFor(period)}`;
+/** "/u/addvers1/7-dias", "/u/addvers1/7-dias/resumen" */
+export function recapPath({ user, period, view = 'top' }: RecapParams): string {
+	const base = `/u/${encodeURIComponent(user)}/${slugFor(period)}`;
+	return view === 'full' ? `${base}/${FULL_VIEW_SLUG}` : base;
+}
+
+/** Length of each rolling period in days, for the full recap. */
+const PERIOD_DAYS: Partial<Record<TopPeriod, number>> = {
+	'7day': 7,
+	'1month': 30,
+	'3month': 90,
+	'6month': 180,
+	'12month': 365,
+};
+
+/**
+ * Periods the full recap supports. "Siempre" is left out: it would page
+ * through a whole history (hundreds of throttled requests).
+ */
+export const FULL_RECAP_PERIODS = PERIODS.filter(
+	(p) => PERIOD_DAYS[p.value] !== undefined,
+);
+
+/** Where an unsupported full-recap period goes instead. */
+export const FULL_RECAP_FALLBACK: TopPeriod = '12month';
+
+export function supportsFullRecap(period: TopPeriod): boolean {
+	return PERIOD_DAYS[period] !== undefined;
+}
+
+/**
+ * `to` is rounded down to this step, so the range (and its cache key) stays
+ * the same for a while instead of changing on every visit.
+ */
+const RANGE_STEP_SECONDS = 10 * 60;
+
+/**
+ * Rolling window ending "now", in Unix seconds UTC, matching the top lists
+ * of the same period. Null for periods without a fixed length ("overall").
+ */
+export function rollingRange(
+	period: TopPeriod,
+	nowMs: number,
+): { from: number; to: number } | null {
+	const days = PERIOD_DAYS[period];
+	if (days === undefined) return null;
+	const nowSeconds = Math.floor(nowMs / 1000);
+	const to = nowSeconds - (nowSeconds % RANGE_STEP_SECONDS);
+	return { from: to - days * 86_400, to };
 }
 
 /** Reads old links of the form "?user=...&period=...". */

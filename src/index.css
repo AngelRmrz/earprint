@@ -93,6 +93,33 @@
 	color: transparent;
 }
 
+/* Loading placeholder: a faint glass block with a slow teal sheen. */
+@utility skeleton {
+	background-color: rgb(44 69 70 / 0.32);
+	background-image: linear-gradient(
+		100deg,
+		transparent 30%,
+		rgb(52 209 197 / 0.1) 50%,
+		transparent 70%
+	);
+	background-size: 200% 100%;
+	background-repeat: no-repeat;
+	animation: skeleton-sheen 1.8s ease-in-out infinite;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes skeleton-sheen {
+	from {
+		background-position: 150% 0;
+	}
+	to {
+		background-position: -50% 0;
+	}
+}
+
 /* Outlined numerals, like a poster date stamp. */
 @utility text-outline {
 	color: transparent;

@@ -5,6 +5,8 @@ import { PERIODS } from '../recapParams';
 interface PeriodPickerProps {
 	value: TopPeriod;
 	onChange: (period: TopPeriod) => void;
+	/** Periods to offer. Default: all of them. */
+	periods?: readonly (typeof PERIODS)[number][];
 	/**
 	 * chips: wrapping pills with full labels (home form).
 	 * bar: one-row segmented glass bar with short labels (recap).
@@ -27,6 +29,7 @@ const STYLES = {
 export function PeriodPicker({
 	value,
 	onChange,
+	periods = PERIODS,
 	variant = 'chips',
 	className = '',
 }: PeriodPickerProps) {
@@ -40,7 +43,7 @@ export function PeriodPicker({
 			aria-label="Periodo"
 			className={`${styles.root} ${className}`}
 		>
-			{PERIODS.map((period) => (
+			{periods.map((period) => (
 				<ToggleGroup.Item
 					key={period.value}
 					value={period.value}

@@ -6,13 +6,21 @@ import { createCoverFinder } from './covers';
 import { errorMessage } from './errorMessages';
 import {
 	DEFAULT_PERIOD,
+	FULL_RECAP_PERIODS,
 	isValidUsername,
 	parseLegacySearch,
 	periodFromSlug,
 	periodLabel,
 	recapPath,
+	rollingRange,
+	supportsFullRecap,
 } from './recapParams';
-import { homeLoader, topLoader, userLoader } from './routeLoaders';
+import {
+	fullRecapLoader,
+	homeLoader,
+	topLoader,
+	userLoader,
+} from './routeLoaders';
 
 describe('recap paths', () => {
 	it('builds readable paths', () => {
@@ -169,5 +177,64 @@ describe('createCoverFinder', () => {
 		]);
 		expect(find('björk')).toBe('post.jpg');
 		expect(find('Nobody')).toBeNull();
+	});
+});
+
+describe('full recap', () => {
+	const args = (period: string, user = 'abc') =>
+		({
+			request: new Request(`http://localhost/u/${user}/${period}/resumen`),
+			params: { user, period },
+		}) as unknown as LoaderFunctionArgs;
+
+	function redirectOf(run: () => unknown): string | null {
+		try {
+			run();
+			return null;
+		} catch (thrown) {
+			return thrown instanceof Response ? thrown.headers.get('Location') : null;
+		}
+	}
+
+	it('builds /resumen paths', () => {
+		expect(recapPath({ user: 'abc', period: '7day', view: 'full' })).toBe(
+			'/u/abc/7-dias/resumen',
+		);
+	});
+
+	it('returns params for a supported period', () => {
+		expect(fullRecapLoader(args('3-meses'))).toEqual({
+			user: 'abc',
+			period: '3month',
+			view: 'full',
+		});
+	});
+
+	it('canonicalizes slugs and sends "siempre" to 12 months', () => {
+		expect(redirectOf(() => fullRecapLoader(args('3month')))).toBe(
+			'/u/abc/3-meses/resumen',
+		);
+		expect(redirectOf(() => fullRecapLoader(args('siempre')))).toBe(
+			'/u/abc/12-meses/resumen',
+		);
+		expect(redirectOf(() => fullRecapLoader(args('forever')))).toBe(
+			'/u/abc/12-meses/resumen',
+		);
+	});
+
+	it('offers every period but "siempre"', () => {
+		expect(FULL_RECAP_PERIODS.map((p) => p.value)).not.toContain('overall');
+		expect(supportsFullRecap('overall')).toBe(false);
+		expect(supportsFullRecap('7day')).toBe(true);
+	});
+
+	it('builds a rolling window with a stable end', () => {
+		const now = Date.UTC(2026, 11, 9, 18, 37, 12);
+		const range = rollingRange('7day', now)!;
+		expect(range.to).toBe(Date.UTC(2026, 11, 9, 18, 30) / 1000);
+		expect(range.to - range.from).toBe(7 * 86_400);
+		// Same key a few minutes later, within the same 10-minute step.
+		expect(rollingRange('7day', now + 2 * 60_000)).toEqual(range);
+		expect(rollingRange('overall', now)).toBeNull();
 	});
 });

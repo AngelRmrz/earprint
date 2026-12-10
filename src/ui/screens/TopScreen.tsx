@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import {
 	useListenerProfile,
 	useTopAlbums,
@@ -7,16 +6,19 @@ import {
 } from '../../api/lastfm';
 import type { TopPeriod } from '../../sources/types';
 import { topListInsights } from '../../stats/topLists';
-import { Button } from '../components/Button';
 import { ArtistStrip } from '../components/ArtistStrip';
+import { Button } from '../components/Button';
 import { Cover } from '../components/Cover';
 import { PeriodPicker } from '../components/PeriodPicker';
+import { RecapHeader } from '../components/RecapHeader';
+import { BackButton, RecapShell } from '../components/RecapShell';
 import { StatusPanel } from '../components/StatusPanel';
 import { Timeline } from '../components/Timeline';
 import { createCoverFinder } from '../covers';
 import { errorMessage } from '../errorMessages';
 import { periodLabel } from '../recapParams';
 import { TopSceneSection } from './TopSceneSection';
+import { TopSkeleton } from './TopSkeleton';
 
 interface TopScreenProps {
 	user: string;
@@ -25,15 +27,6 @@ interface TopScreenProps {
 }
 
 const LIMIT = 10;
-/** Poster-style period stamp, top right. */
-const STAMP: Record<TopPeriod, string> = {
-	'7day': '7D',
-	'1month': '1M',
-	'3month': '3M',
-	'6month': '6M',
-	'12month': '12M',
-	overall: '∞',
-};
 const LOCALE = 'es';
 const count = new Intl.NumberFormat(LOCALE);
 const percent = new Intl.NumberFormat(LOCALE, {
@@ -48,18 +41,13 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 	const tracks = useTopTracks(params);
 	const albums = useTopAlbums(params);
 	const queries = [profile, artists, tracks, albums];
-
-	const backButton = (
-		<Button variant="ghost" asChild>
-			<Link to="/">Probar otro usuario</Link>
-		</Button>
-	);
+	const nav = { user, period, view: 'top' as const };
 
 	const failed = queries.find((q) => q.isError);
 	if (failed) {
 		const message = errorMessage(failed.error, user);
 		return (
-			<Shell>
+			<RecapShell>
 				<StatusPanel
 					title={message.title}
 					body={message.body}
@@ -74,42 +62,13 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 									Reintentar
 								</Button>
 							)}
-							{backButton}
+							<BackButton />
 						</>
 					}
 				/>
-			</Shell>
+			</RecapShell>
 		);
 	}
-
-	if (!profile.data || !artists.data || !tracks.data || !albums.data) {
-		return (
-			<Shell>
-				<p
-					role="status"
-					className="animate-pulse py-24 text-center text-mist-light"
-				>
-					Leyendo lo que escucha {user}&hellip;
-				</p>
-			</Shell>
-		);
-	}
-
-	const header = (
-		<div className="space-y-5">
-			<p className="text-xs font-semibold tracking-[0.3em] text-mist uppercase">
-				Tu earprint · {periodLabel(period)}
-			</p>
-			<h1>
-				<span className="block text-2xl font-bold tracking-tight text-mist-light">
-					El earprint de
-				</span>
-				<span className="block text-aurora text-5xl leading-tight font-extrabold tracking-tight break-all xl:text-6xl">
-					{profile.data.username}
-				</span>
-			</h1>
-		</div>
-	);
 
 	const periodBar = (
 		<PeriodPicker
@@ -120,11 +79,31 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 		/>
 	);
 
+	if (!profile.data || !artists.data || !tracks.data || !albums.data) {
+		return (
+			<RecapShell nav={nav}>
+				<TopSkeleton
+					user={user}
+					// The URL name until Last.fm returns the canonical spelling.
+					header={
+						<RecapHeader
+							name={profile.data?.username ?? user}
+							period={period}
+						/>
+					}
+					periodBar={periodBar}
+				/>
+			</RecapShell>
+		);
+	}
+
+	const header = <RecapHeader name={profile.data.username} period={period} />;
+
 	// "No data yet": Last.fm answers with empty lists, not an error.
 	if (artists.data.items.length === 0) {
 		const neverScrobbled = profile.data.playcount === 0;
 		return (
-			<Shell period={period}>
+			<RecapShell nav={nav}>
 				<div className="mx-auto max-w-xl space-y-10">
 					{header}
 					{periodBar}
@@ -139,10 +118,9 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 								? 'Last.fm solo registra lo que escuchas después de conectar un servicio. Pon algo de música y vuelve.'
 								: 'Prueba con un periodo más largo.'
 						}
-						actions={backButton}
 					/>
 				</div>
-			</Shell>
+			</RecapShell>
 		);
 	}
 
@@ -154,7 +132,7 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 		imageUrl ?? coverFor(name);
 
 	return (
-		<Shell period={period} action={backButton}>
+		<RecapShell nav={nav}>
 			{/* Section 1: title + #1 artist | period + scene | tracks */}
 			<section className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.85fr)]">
 				<div className="flex flex-col gap-5">
@@ -240,42 +218,6 @@ export function TopScreen({ user, period, onPeriodChange }: TopScreenProps) {
 					}))}
 				/>
 			</section>
-		</Shell>
-	);
-}
-
-function Shell({
-	period,
-	action,
-	children,
-}: {
-	period?: TopPeriod;
-	/** Extra control in the top bar (e.g. "Probar otro usuario"). */
-	action?: React.ReactNode;
-	children: React.ReactNode;
-}) {
-	return (
-		<main className="mx-auto max-w-7xl px-4 py-4 sm:px-8">
-			<div className="mb-5 flex items-center justify-between">
-				<Link
-					to="/"
-					className="text-xl font-extrabold tracking-tight text-snow hover:text-teal"
-				>
-					earprint
-				</Link>
-				<div className="flex items-center gap-5">
-					{action}
-					{period && (
-						<span
-							aria-hidden="true"
-							className="hidden text-4xl font-extralight tracking-tight text-outline sm:inline"
-						>
-							{STAMP[period]}
-						</span>
-					)}
-				</div>
-			</div>
-			{children}
-		</main>
+		</RecapShell>
 	);
 }
