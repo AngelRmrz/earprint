@@ -7,6 +7,13 @@ import './index.css';
 import { createQueryClient } from './api/queryClient';
 import { router } from './router';
 
+// Only Chromium renders SVG filters in backdrop-filter; elsewhere url() would
+// drop the blur too. userAgentData is a Chromium-only API, so it gates the
+// refraction layer of the glass utility (src/index.css).
+if ('userAgentData' in navigator) {
+	document.documentElement.classList.add('liquid-refraction');
+}
+
 const queryClient = createQueryClient();
 
 createRoot(document.getElementById('root')!).render(
