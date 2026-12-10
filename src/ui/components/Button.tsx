@@ -26,7 +26,7 @@ export function Button({
 	type = 'button',
 	...props
 }: ButtonProps) {
-	const classes = `inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
+	const classes = `inline-flex items-center justify-center gap-2 rounded-full cursor-pointer px-6 py-2.5 text-center transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
 	if (asChild) return <Slot.Root className={classes} {...props} />;
 	return <button type={type} className={classes} {...props} />;
 }

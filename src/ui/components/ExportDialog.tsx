@@ -5,14 +5,17 @@ import {
 	DeviceMobileIcon,
 	DownloadSimpleIcon,
 	ExportIcon,
+	FilmStripIcon,
+	ImageIcon,
 	ShareNetworkIcon,
 	SquareIcon,
 	XIcon,
 } from '@phosphor-icons/react';
-import { Dialog, ToggleGroup } from 'radix-ui';
+import { Dialog, Progress, ToggleGroup } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
 import type { PosterData } from '../../export/poster';
 import type { PosterFormat } from '../../export/posterLayout';
+import { supportedVideoType } from '../../export/videoTimeline';
 import { Button } from './Button';
 import { LoadingRegion, Skeleton } from './Skeleton';
 
@@ -22,8 +25,18 @@ interface ExportDialogProps {
 	fileBase: string;
 }
 
+type Kind = 'image' | 'video';
+type Key = `${Kind}:${PosterFormat}`;
+
 type Result =
-	| { status: 'ready'; blob: Blob; url: string; file: File; canShare: boolean }
+	| {
+			status: 'ready';
+			kind: Kind;
+			blob: Blob;
+			url: string;
+			file: File;
+			canShare: boolean;
+	  }
 	| { status: 'error' };
 
 const FORMATS: {
@@ -49,57 +62,108 @@ const FORMATS: {
 	},
 ];
 
+const KINDS: { value: Kind; label: string; icon: typeof SquareIcon }[] = [
+	{ value: 'image', label: 'Imagen', icon: ImageIcon },
+	{ value: 'video', label: 'Video', icon: FilmStripIcon },
+];
+
 const canCopyImages = () =>
 	typeof ClipboardItem !== 'undefined' &&
 	typeof navigator.clipboard?.write === 'function';
 
+const OPTION =
+	'flex items-center gap-2 rounded-2xl border border-edge px-3 py-2.5 text-left text-sm text-mist-light transition-colors hover:border-teal hover:text-teal data-[state=on]:border-teal/70 data-[state=on]:bg-teal/15 data-[state=on]:text-teal';
+
 /**
- * "Compartir": renders the recap as a PNG poster (story or post format)
- * and offers download, the system share sheet (where supported, it lists
- * the installed apps) and copy to clipboard. The export code and three.js
- * load only when the dialog opens.
+ * "Compartir": renders the recap as a PNG poster or a short video (story or
+ * post format) and offers download, the system share sheet (where it can
+ * share files, it lists the installed apps) and, for images, copy to the
+ * clipboard. The export code and three.js load only when needed.
  */
 export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 	const [open, setOpen] = useState(false);
+	const [kind, setKind] = useState<Kind>('image');
 	const [format, setFormat] = useState<PosterFormat>('story');
-	const [results, setResults] = useState<Partial<Record<PosterFormat, Result>>>(
-		{},
-	);
+	const [results, setResults] = useState<Partial<Record<Key, Result>>>({});
+	/** Recording progress of the current video, 0..1. */
+	const [progress, setProgress] = useState(0);
 	const [copied, setCopied] = useState(false);
+	const [videoType] = useState(supportedVideoType);
 	// Results of a closed dialog are dropped; bump to ignore late ones.
 	const session = useRef(0);
 	const urls = useRef<string[]>([]);
+	/** Only one video records at a time; switching cancels it. */
+	const recording = useRef<AbortController | null>(null);
 
 	useEffect(
 		() => () => {
+			recording.current?.abort();
 			for (const url of urls.current) URL.revokeObjectURL(url);
 		},
 		[],
 	);
 
-	const generate = (next: PosterFormat) => {
-		if (results[next]) return;
+	const generate = (nextKind: Kind, nextFormat: PosterFormat) => {
+		const key: Key = `${nextKind}:${nextFormat}`;
 		const current = session.current;
-		import('../../export/poster')
-			.then(({ createPosterImage }) => createPosterImage(data, next))
-			.then((blob): Result => {
+		recording.current?.abort();
+		recording.current = null;
+		if (results[key]) return;
+
+		let job: Promise<{ blob: Blob; extension: string }>;
+		if (nextKind === 'video') {
+			const controller = new AbortController();
+			recording.current = controller;
+			setProgress(0);
+			let shown = 0;
+			job = import('../../export/video')
+				.then(({ createPosterVideo }) =>
+					createPosterVideo(data, nextFormat, {
+						signal: controller.signal,
+						onProgress: (ratio) => {
+							// Re-render on whole percents only.
+							const percent = Math.floor(ratio * 100);
+							if (percent !== shown) {
+								shown = percent;
+								setProgress(ratio);
+							}
+						},
+					}),
+				)
+				.then(({ blob, type }) => ({ blob, extension: type.extension }));
+		} else {
+			job = import('../../export/poster')
+				.then(({ createPosterImage }) => createPosterImage(data, nextFormat))
+				.then((blob) => ({ blob, extension: 'png' }));
+		}
+
+		job
+			.then(({ blob, extension }): Result => {
 				const url = URL.createObjectURL(blob);
 				urls.current.push(url);
-				const file = new File([blob], `${fileBase}-${next}.png`, {
-					type: 'image/png',
-				});
+				const file = new File(
+					[blob],
+					`${fileBase}-${nextFormat}.${extension}`,
+					{
+						type: blob.type,
+					},
+				);
 				const canShare =
 					typeof navigator.canShare === 'function' &&
 					navigator.canShare({ files: [file] });
-				return { status: 'ready', blob, url, file, canShare };
+				return { status: 'ready', kind: nextKind, blob, url, file, canShare };
 			})
-			.catch((error: unknown): Result => {
+			.catch((error: unknown): Result | null => {
+				// Cancelled (closed, or another option picked): nothing to show.
+				if (error instanceof DOMException && error.name === 'AbortError') {
+					return null;
+				}
 				console.error(error);
 				return { status: 'error' };
 			})
 			.then((result) => {
-				if (session.current === current) {
-					setResults((all) => ({ ...all, [next]: result }));
+				if (result && session.current === current) {
+					setResults((all) => ({ ...all, [key]: result }));
 				}
 			});
 	};
@@ -107,9 +171,11 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 	const onOpenChange = (next: boolean) => {
 		setOpen(next);
 		if (next) {
-			generate(format);
+			generate(kind, format);
 		} else {
 			session.current++;
+			recording.current?.abort();
+			recording.current = null;
 			for (const url of urls.current) URL.revokeObjectURL(url);
 			urls.current = [];
 			setResults({});
@@ -117,17 +183,26 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 		}
 	};
 
-	const onFormatChange = (value: string) => {
+	const onKindChange = (value: string) => {
 		if (!value) return; // Radix sends "" when the active item is re-clicked.
+		const next = value as Kind;
+		setKind(next);
+		setCopied(false);
+		generate(next, format);
+	};
+
+	const onFormatChange = (value: string) => {
+		if (!value) return;
 		const next = value as PosterFormat;
 		setFormat(next);
 		setCopied(false);
-		generate(next);
+		generate(kind, next);
 	};
 
-	const result = results[format];
+	const result = results[`${kind}:${format}`];
 	const ready = result?.status === 'ready' ? result : null;
 	const aspect = FORMATS.find((f) => f.value === format)!.aspect;
+	const percent = Math.round(progress * 100);
 
 	const share = () => {
 		if (!ready) return;
@@ -148,6 +223,73 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 			.catch(() => setCopied(false));
 	};
 
+	const preview = ready ? (
+		ready.kind === 'video' ? (
+			<video
+				src={ready.url}
+				autoPlay
+				muted
+				loop
+				playsInline
+				controls
+				aria-label="Vista previa del video"
+				className="h-full w-full object-contain"
+			/>
+		) : (
+			<img
+				src={ready.url}
+				alt={`Vista previa de la imagen (${format === 'story' ? 'historia' : 'post'})`}
+				className="h-full w-full object-contain"
+			/>
+		)
+	) : result?.status === 'error' ? (
+		<div className="grid h-full place-items-center p-6 text-center text-sm text-mist-light">
+			No se pudo crear {kind === 'video' ? 'el video' : 'la imagen'}. Cierra y
+			vuelve a intentarlo.
+		</div>
+	) : kind === 'video' ? (
+		<LoadingRegion label="Grabando el video…" className="relative h-full">
+			<Skeleton className="absolute inset-0 rounded-none" />
+			<div className="relative grid h-full place-items-center p-5">
+				<div className="w-full rounded-2xl glass p-4 text-center">
+					<p className="font-semibold text-snow">Grabando el video&hellip;</p>
+					<p className="mt-1 text-sm text-mist-light tabular-nums">
+						{percent} %
+					</p>
+					<Progress.Root
+						value={percent}
+						max={100}
+						getValueLabel={(value) => `${value} %`}
+						aria-label="Video grabado"
+						className="mt-3 h-2 overflow-hidden rounded-full bg-edge/60"
+					>
+						<Progress.Indicator
+							className="h-full w-full rounded-full bg-teal transition-transform duration-150"
+							style={{ transform: `translateX(-${100 - percent}%)` }}
+						/>
+					</Progress.Root>
+					<p className="mt-3 text-xs text-mist">
+						Se graba en tiempo real (unos 8 s). Deja esta pestaña abierta.
+					</p>
+				</div>
+			</div>
+		</LoadingRegion>
+	) : (
+		<LoadingRegion label="Creando la imagen…" className="relative h-full">
+			<Skeleton className="absolute inset-0 rounded-none" />
+			<div className="relative grid h-full place-items-center">
+				<CircleNotchIcon
+					aria-hidden="true"
+					size={32}
+					className="animate-spin text-teal motion-reduce:animate-none"
+				/>
+			</div>
+		</LoadingRegion>
+	);
+
+	const downloadLabel =
+		kind === 'video' ? 'Descargar video' : 'Descargar imagen';
+
 	return (
 		<Dialog.Root open={open} onOpenChange={onOpenChange}>
 			<Dialog.Trigger asChild>
@@ -163,31 +305,7 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 						<div
 							className={`${aspect} max-h-[min(70svh,34rem)] w-full max-w-[19rem] overflow-hidden rounded-2xl border border-edge/60 bg-night`}
 						>
-							{ready ? (
-								<img
-									src={ready.url}
-									alt={`Vista previa de la imagen (${format === 'story' ? 'historia' : 'post'})`}
-									className="h-full w-full object-contain"
-								/>
-							) : result?.status === 'error' ? (
-								<div className="grid h-full place-items-center p-6 text-center text-sm text-mist-light">
-									No se pudo crear la imagen. Cierra y vuelve a intentarlo.
-								</div>
-							) : (
-								<LoadingRegion
-									label="Creando la imagen…"
-									className="relative h-full"
-								>
-									<Skeleton className="absolute inset-0 rounded-none" />
-									<div className="relative grid h-full place-items-center">
-										<CircleNotchIcon
-											aria-hidden="true"
-											size={32}
-											className="animate-spin text-teal motion-reduce:animate-none"
-										/>
-									</div>
-								</LoadingRegion>
-							)}
+							{preview}
 						</div>
 					</div>
 
@@ -198,8 +316,8 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 									Compartir tu earprint
 								</Dialog.Title>
 								<Dialog.Description className="mt-1 text-sm text-mist-light">
-									Una imagen lista para tus historias o tu feed. Incluye los
-									créditos de las fotos.
+									Una imagen o un video para tus historias o tu feed. Incluye
+									los créditos de las fotos.
 								</Dialog.Description>
 							</div>
 							<Dialog.Close
@@ -210,6 +328,27 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 							</Dialog.Close>
 						</div>
 
+						{videoType && (
+							<ToggleGroup.Root
+								type="single"
+								value={kind}
+								onValueChange={onKindChange}
+								aria-label="Tipo"
+								className="grid grid-cols-2 gap-2"
+							>
+								{KINDS.map(({ value, label, icon: Icon }) => (
+									<ToggleGroup.Item
+										key={value}
+										value={value}
+										className={OPTION}
+									>
+										<Icon aria-hidden="true" size={20} />
+										<span className="font-semibold">{label}</span>
+									</ToggleGroup.Item>
+								))}
+							</ToggleGroup.Root>
+						)}
+
 						<ToggleGroup.Root
 							type="single"
 							value={format}
@@ -218,11 +357,7 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 							className="grid grid-cols-2 gap-2"
 						>
 							{FORMATS.map(({ value, label, hint, icon: Icon }) => (
-								<ToggleGroup.Item
-									key={value}
-									value={value}
-									className="flex items-center gap-2 rounded-2xl border border-edge px-3 py-2.5 text-left text-sm text-mist-light transition-colors hover:border-teal hover:text-teal data-[state=on]:border-teal/70 data-[state=on]:bg-teal/15 data-[state=on]:text-teal"
-								>
+								<ToggleGroup.Item key={value} value={value} className={OPTION}>
 									<Icon aria-hidden="true" size={20} />
 									<span>
 										<span className="block font-semibold">{label}</span>
@@ -231,6 +366,13 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 								</ToggleGroup.Item>
 							))}
 						</ToggleGroup.Root>
+
+						{kind === 'video' && videoType?.extension === 'webm' && (
+							<p className="text-xs text-mist">
+								Tu navegador graba en WebM. Si una app no lo acepta, prueba
+								desde Chrome o Safari recientes, que graban MP4.
+							</p>
+						)}
 
 						<div className="mt-auto flex flex-col gap-2">
 							{ready ? (
@@ -241,7 +383,7 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 											size={18}
 											weight="bold"
 										/>
-										Descargar imagen
+										{downloadLabel}
 									</a>
 								</Button>
 							) : (
@@ -251,7 +393,7 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 										size={18}
 										weight="bold"
 									/>
-									Descargar imagen
+									{downloadLabel}
 								</Button>
 							)}
 							{ready?.canShare && (
@@ -264,7 +406,7 @@ export function ExportDialog({ data, fileBase }: ExportDialogProps) {
 									Compartir en una app
 								</Button>
 							)}
-							{canCopyImages() && (
+							{kind === 'image' && canCopyImages() && (
 								<Button variant="ghost" onClick={copy} disabled={!ready}>
 									{copied ? (
 										<CheckIcon aria-hidden="true" size={18} weight="bold" />

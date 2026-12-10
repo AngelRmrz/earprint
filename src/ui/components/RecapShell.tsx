@@ -15,7 +15,7 @@ import { Button } from './Button';
 interface RecapShellProps {
 	/** With user + period + view, the top bar shows the navigation. */
 	nav?: { user: string; period: TopPeriod; view: RecapView };
-	/** Extra controls next to "Probar otro usuario" (e.g. "Compartir"). */
+	/** Extra controls just before "Probar otro usuario" (e.g. "Compartir"). */
 	actions?: ReactNode;
 	children: ReactNode;
 }
@@ -35,8 +35,8 @@ export function RecapShell({ nav, actions, children }: RecapShellProps) {
 					<div className="flex flex-wrap items-center gap-3 sm:gap-5">
 						<ViewSwitch {...nav} />
 						<div className="flex items-center gap-3">
-							<BackButton />
 							{actions}
+							<BackButton />
 						</div>
 						<span
 							aria-hidden="true"
