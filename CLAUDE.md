@@ -45,7 +45,7 @@ Both levels have animated 3D scenes and export to image and video.
 - **Fallbacks:** artist -> cover of their top album -> generated visual (Midnight glass palette). Never leave an empty slot.
 - **Credits are required:** Commons images are CC-licensed. Fetch author and license via the Commons API (`extmetadata`, up to 50 files per request) and show them in an in-app "Credits" section **and** as a small credits line on exported images/videos.
 - **Rejected:** Deezer API (terms require app approval and forbid combining content with visuals, modifying it and local copies, which conflicts with export). Cover Art Archive (correct CORS but slow and adds ~0 coverage over Last.fm). Do not call MusicBrainz per artist (1 req/s per IP shared by all users).
-- CSP `img-src` must allow the Last.fm image CDN and `thumb.wikimedia.org` / `upload.wikimedia.org`. Load images with `crossOrigin="anonymous"`.
+- CSP `img-src` must allow both Last.fm image hosts (`lastfm.freetls.fastly.net` and `lastfm-img.freetls.fastly.net`, the one served in 2026-12) and `thumb.wikimedia.org` / `upload.wikimedia.org`; never a `*.fastly.net` wildcard. Load images with `crossOrigin="anonymous"`.
 - **Licenses (decided 2026-12-09):** accept CC0, public domain, CC BY and CC BY-SA (any version/port), in the app **and** in exports, always credited. Skip everything else (GFDL-only, unknown). Wikimedia requests use `WIKIMEDIA_USER_AGENT` (falls back to `LASTFM_USER_AGENT`).
 
 ## Security and privacy (non-negotiable)
@@ -53,7 +53,7 @@ Both levels have animated 3D scenes and export to image and video.
 - Never ask for or handle user passwords (especially Qobuz or any streaming service).
 - Secrets live in `.env.local` and Vercel env vars; never commit them. The Last.fm **shared secret** must never reach the browser or git.
 - Process data in the browser; do not store listening histories on the server; no DB by default. Local-only persistence (IndexedDB) must be opt-in.
-- Strict CSP, pinned dependencies (lockfile, `npm audit`), no third-party analytics/trackers.
+- Strict CSP, pinned dependencies (lockfile, `npm audit`), no third-party analytics/trackers. The CSP and the other security headers live in `vercel.json` (single source): `vite preview` reads and serves them, so test with `npm run build && npm run preview`, never `vite dev` (its React refresh preamble is inline). Scripts are `self` only; `style-src` allows `unsafe-inline` because Radix Dialog's scroll lock injects a `<style>` tag. `blob:` is allowed for images and media (export previews). Adding an external host means editing the CSP.
 - Share links (if added later): aggregated data only, random IDs, expiry, explicit consent.
 - Do not use platform trademarks as product names ("Wrapped", Spotify, Qobuz, Last.fm in branding). Include a non-affiliation notice.
 
