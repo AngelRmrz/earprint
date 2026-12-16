@@ -1,0 +1,9 @@
+# Keep CLI deploys to what git tracks: no secrets, no local-only files.
+.env
+.env.*
+!.env.example
+references/
+.claude/
+.vscode/
+dist/
+context.md
