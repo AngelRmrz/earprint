@@ -7,3 +7,5 @@ references/
 .vscode/
 dist/
 context.md
+# Tests in api/ would otherwise ship as serverless functions.
+api/**/*.test.ts
